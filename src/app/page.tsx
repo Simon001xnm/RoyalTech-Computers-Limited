@@ -253,10 +253,12 @@ function DashboardPage() {
   };
 
   const handleOpenConfigDialog = (product: any) => {
-    setConfiguringProduct(product);
-    setConfigQty('1');
-    setConfigPrice(String(product.sellingPrice || 0));
-    setProductSearchOpen(false);
+    handleShieldedAction(() => {
+        setConfiguringProduct(product);
+        setConfigQty('1');
+        setConfigPrice(String(product.sellingPrice || 0));
+        setProductSearchOpen(false);
+    });
   };
 
   const handleAddToCart = () => {
@@ -265,8 +267,7 @@ function DashboardPage() {
     const price = parseFloat(configPrice) || 0;
     const existing = cart.find(i => i.id === configuringProduct.id);
     if (existing) {
-        const newQty = existing.quantity + qty;
-        setCart(cart.map(i => i.id === configuringProduct.id ? { ...i, quantity: newQty, total: newQty * price, sellingPrice: price } : i));
+        setCart(cart.map(i => i.id === configuringProduct.id ? { ...i, quantity: existing.quantity + qty, total: (existing.quantity + qty) * price, sellingPrice: price } : i));
     } else {
         setCart([...cart, { id: configuringProduct.id, name: configuringProduct.model || configuringProduct.name, quantity: qty, sellingPrice: price, total: qty * price, buyingPrice: configuringProduct.purchasePrice || 0 }]);
     }
@@ -371,7 +372,7 @@ function DashboardPage() {
         const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
         for (let i = 0; i < pages.length; i++) {
             if (i > 0) pdf.addPage();
-            const canvas = await html2canvas(pages[i] as HTMLElement, { scale: 3, useCORS: true, backgroundColor: "#ffffff" });
+            const canvas = await html2canvas(pages[i] as HTMLElement, { scale: 3.5, useCORS: true, backgroundColor: "#ffffff" });
             pdf.addImage(canvas.toDataURL('image/png', 1.0), 'PNG', 0, 0, 210, 297);
         }
         pdf.save(`DOC_${docObj.title.replace(/\s+/g, '_')}.pdf`);
@@ -480,7 +481,7 @@ function DashboardPage() {
                     <PopoverContent className="w-[280px] p-0" align="start"><Command><CommandInput placeholder="Search inventory..." /><CommandList><CommandEmpty>Out of stock.</CommandEmpty><CommandGroup>{assets?.filter(p => (p.quantity || 0) > 0).map(p => (<CommandItem key={p.id} onSelect={() => handleOpenConfigDialog(p)} className="p-3"><div className="flex justify-between w-full font-bold text-[9px]"><span>{p.model}</span><span className="text-primary">{p.sellingPrice?.toLocaleString()}</span></div></CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent>
                 </Popover>
                 <div className="min-h-[100px] border-2 border-dashed rounded-xl p-2 bg-muted/5 flex flex-col gap-2 max-h-[200px] overflow-y-auto">
-                    {cart.length > 0 ? cart.map(item => (<div key={item.id} className="flex justify-between items-center p-2 bg-white rounded-lg shadow-sm border border-black/5"><div className="overflow-hidden"><p className="text-[9px] font-bold truncate">{item.name}</p><p className="text-[7px] font-medium opacity-40">{item.quantity} Unit(s)</p></div><button onClick={() => setCart(cart.filter(i => i.id !== item.id))} className="text-muted-foreground"><Trash2 className="h-3 w-3" /></button></div>)) : <div className="flex-grow flex flex-col items-center justify-center opacity-10 py-6"><Target className="h-6 w-6 mb-1" /><p className="text-[7px] font-bold">Basket Empty</p></div>}
+                    {cart.length > 0 ? cart.map(item => (<div key={item.id} className="flex justify-between items-center p-2 bg-white rounded-lg shadow-sm border border-black/5"><div className="overflow-hidden"><p className="text-[9px] font-bold truncate">{item.name}</p><p className="text-[7px] font-medium opacity-40">{item.quantity} Unit(s)</p></div><button onClick={() => handleShieldedAction(() => setCart(cart.filter(i => i.id !== item.id)))} className="text-muted-foreground"><Trash2 className="h-3 w-3" /></button></div>)) : <div className="flex-grow flex flex-col items-center justify-center opacity-10 py-6"><Target className="h-6 w-6 mb-1" /><p className="text-[7px] font-bold">Basket Empty</p></div>}
                 </div>
                 <div className="pt-3 border-t space-y-3">
                     <div className="flex justify-between items-end"><span className="text-[8px] font-bold opacity-40 uppercase tracking-wide">Net Payable</span><span className="text-xl font-bold tracking-tighter">{formatKes(cartTotal)}</span></div>

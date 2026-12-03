@@ -28,7 +28,6 @@ import { SubscriptionPaymentModal } from '@/components/saas/subscription-payment
 import { SubscriptionReminder } from './subscription-reminder';
 
 const AUTH_PATHS = ['/login', '/signup'];
-const PUBLIC_ROOT_PATHS = ['/'];
 const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/legal'];
 
 /**
@@ -37,17 +36,17 @@ const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/l
 function TrialStatus({ company, isSuperAdmin }: { company: Company | null | undefined, isSuperAdmin: boolean }) {
     const [isPaymentOpen, setIsPaymentOpen] = useState(false);
     
-    const trialDaysLeft = useMemo(() => {
-        if (!company || isSuperAdmin || company.plan !== 'free') return null;
-        const createdDate = company.createdAt ? parseISO(company.createdAt) : new Date();
-        const daysPassed = differenceInDays(new Date(), createdDate);
-        return Math.max(0, PRICING.TRIAL_DAYS - daysPassed);
-    }, [company, isSuperAdmin]);
+    const isFree = company?.plan === 'free' && !isSuperAdmin;
 
-    if (trialDaysLeft === null) return null;
+    if (!isFree) return null;
+
+    const trialDaysLeft = (() => {
+        if (!company?.createdAt) return PRICING.TRIAL_DAYS;
+        const daysPassed = differenceInDays(new Date(), parseISO(company.createdAt));
+        return Math.max(0, PRICING.TRIAL_DAYS - daysPassed);
+    })();
 
     const isUrgent = trialDaysLeft <= 2;
-    const isAwaitingVerification = company?.status === 'awaiting_payment_verification';
 
     return (
         <>
@@ -65,13 +64,10 @@ function TrialStatus({ company, isSuperAdmin }: { company: Company | null | unde
                 <Button 
                     size="sm" 
                     onClick={() => setIsPaymentOpen(true)}
-                    className={cn(
-                        "h-8 px-4 font-black uppercase text-[9px] tracking-widest shadow-lg border-none rounded-xl",
-                        isAwaitingVerification ? "bg-blue-600 hover:bg-blue-700 text-white" : "bg-green-600 hover:bg-green-700 text-white"
-                    )}
+                    className="h-8 px-4 font-black uppercase text-[9px] tracking-widest shadow-lg border-none rounded-xl bg-green-600 hover:bg-green-700 text-white"
                 >
                     <CreditCard className="h-3 w-3 mr-1.5" />
-                    {isAwaitingVerification ? 'Pending Verify' : 'Pay Now'}
+                    Pay Now
                 </Button>
             </div>
 
@@ -202,7 +198,6 @@ function BrandedLoader({ title }: { title?: string }) {
 function AuthenticatedLayout({ children, userProfile, company }: { children: React.ReactNode, userProfile: AppUser | null, company: Company | null | undefined }) {
     const { user } = useUser();
     const auth = useAuth();
-    const firestore = useFirestore();
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -217,6 +212,10 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
 
     const currentPeriod = searchParams.get('period') || 'month';
     const isSuperAdmin = userProfile?.role === 'super_admin';
+
+    // SUBSCRIPTION LOCK LOGIC
+    const isFreePlan = company?.plan === 'free';
+    const isModuleLocked = !isSuperAdmin && isFreePlan && pathname !== '/';
 
     useEffect(() => {
         const saved = localStorage.getItem('rcl_theme');
@@ -267,19 +266,8 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
             if (code) {
                 window.dispatchEvent(new CustomEvent('erp-barcode-scan', { detail: code }));
                 setBarcodeBuffer("");
-                
                 if (pathname !== '/pos') {
-                    toast({ 
-                        title: "Code Scanned", 
-                        description: `Identified: ${code}. Open Point of Sale to process?`,
-                        action: (
-                            <Button size="sm" onClick={() => router.push('/pos')} className="font-bold text-[10px] uppercase">
-                                Open POS
-                            </Button>
-                        )
-                    });
-                } else {
-                    toast({ title: "Scanner Synchronized", description: `Processing code: ${code}` });
+                    toast({ title: "Code Scanned", description: "Open POS to process." });
                 }
             }
         }
@@ -287,35 +275,10 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
 
     const handleLogout = () => {
         if (auth) {
-            logger.business('Identity', 'Shop Session Ended', { 
-                email: user?.email, 
-                company: company?.name || 'Shop',
-                uid: user?.uid 
-            });
+            logger.business('Identity', 'Shop Session Ended', { email: user?.email });
             auth.signOut();
         }
     };
-
-    /**
-     * SUBSCRIPTION ENFORCEMENT ENGINE
-     */
-    const createdDate = useMemo(() => company?.createdAt ? parseISO(company.createdAt) : new Date(), [company?.createdAt]);
-    const daysActive = useMemo(() => differenceInDays(new Date(), createdDate), [createdDate]);
-    
-    const isTrialExpired = useMemo(() => {
-        if (!company || isSuperAdmin || company.plan !== 'free') return false;
-        return daysActive >= PRICING.TRIAL_DAYS;
-    }, [company, isSuperAdmin, daysActive]);
-
-    const isInteractionLocked = useMemo(() => {
-        if (!company || isSuperAdmin || company.plan !== 'free') return false;
-        return pathname !== '/';
-    }, [company, isSuperAdmin, pathname]);
-
-    const isTrialing = useMemo(() => {
-        if (!company || isSuperAdmin || company.plan !== 'free') return false;
-        return daysActive < PRICING.TRIAL_DAYS;
-    }, [company, isSuperAdmin, daysActive]);
 
   return (
     <SidebarProvider defaultOpen={false}>
@@ -359,7 +322,6 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
                     <button 
                         onClick={toggleTheme}
                         className="h-10 w-10 rounded-xl transition-all hover:bg-muted/50 flex items-center justify-center"
-                        title={isDark ? "Switch to Light Mode" : "Switch to Dark Mode"}
                     >
                         {isDark ? <Sun className="h-5 w-5 text-yellow-500" /> : <Moon className="h-5 w-5 text-primary" />}
                     </button>
@@ -416,7 +378,7 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
                 <div className="text-[9px] font-bold uppercase opacity-40 tracking-tighter mt-0.5">{dateTime.date}</div>
             </div>
             
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary transition-colors hidden sm:flex" onClick={handleRefresh} title="Sync Workspace">
+            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-primary transition-colors hidden sm:flex" onClick={handleRefresh}>
                 <RefreshCw className="h-4 w-4" />
             </Button>
 
@@ -482,17 +444,15 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
           </div>
         </header>
 
-        <main className="flex-1 p-1 sm:p-4 lg:p-8 overflow-x-hidden">
+        <main className="flex-1 p-1 sm:p-4 lg:p-8 overflow-x-hidden relative">
           {children}
         </main>
         
-        {isTrialing && pathname === '/' && <SubscriptionReminder />}
-
         <SubscriptionPaymentModal 
-            open={isTrialExpired || isInteractionLocked} 
+            open={isModuleLocked} 
             onClose={() => {}} 
             shopName={company?.name || 'My Shop'} 
-            allowClose={!isTrialExpired && !isInteractionLocked}
+            allowClose={false}
         />
       </SidebarInset>
     </SidebarProvider>
