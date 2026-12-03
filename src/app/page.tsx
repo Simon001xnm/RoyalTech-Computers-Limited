@@ -387,7 +387,6 @@ function DashboardPage() {
 
   if (salesLoading || stockLoading || expLoading || docsLoading || isProfileLoading) return null;
 
-  // CRITICAL: Defensive check to prevent "Cannot read properties of null (reading 'totalRevenue')"
   if (!stats) {
       return (
           <div className="flex h-[60vh] items-center justify-center">
@@ -397,7 +396,7 @@ function DashboardPage() {
   }
 
   return (
-    <div className="space-y-3 sm:space-y-6 max-w-[1600px] mx-auto overflow-x-hidden">
+    <div className="space-y-3 sm:space-y-6 px-1 sm:px-0 max-w-[1600px] mx-auto overflow-x-hidden">
       <PageHeader title={`Hello, ${userProfile?.name?.split(' ')[0] || 'Partner'}`} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-6">

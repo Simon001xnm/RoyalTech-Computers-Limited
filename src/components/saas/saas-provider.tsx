@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { createContext, useContext, useMemo, useEffect, useState } from 'react';
@@ -11,7 +10,7 @@ import { PRICING } from '@/lib/constants';
 
 const DEFAULT_PLANS: Record<SubscriptionTier, SubscriptionPlan> = {
   free: { id: 'plan_trial', name: 'Trial Workspace', tier: 'free', maxAssets: 50, maxSalesPerMonth: 100, enableBranding: false, enableTracking: false, priceMonthly: 0, currency: 'KES' },
-  basic: { id: 'plan_standard', name: 'Standard Node', tier: 'basic', maxAssets: 9999, maxSalesPerMonth: 9999, enableBranding: true, enableTracking: true, priceMonthly: PRICING.ANNUAL_SUBSCRIPTION, currency: 'KES' },
+  basic: { id: 'plan_standard', name: 'Standard Account', tier: 'basic', maxAssets: 9999, maxSalesPerMonth: 9999, enableBranding: true, enableTracking: true, priceMonthly: PRICING.ANNUAL_SUBSCRIPTION, currency: 'KES' },
   pro: { id: 'plan_pro', name: 'Enterprise Hub', tier: 'pro', maxAssets: 9999, maxSalesPerMonth: 9999, enableBranding: true, enableTracking: true, priceMonthly: PRICING.ANNUAL_SUBSCRIPTION, currency: 'KES' },
   legacy_pro: { id: 'plan_legacy', name: 'Legacy Pro (v1.0)', tier: 'legacy_pro', maxAssets: 9999, maxSalesPerMonth: 9999, enableBranding: true, enableTracking: true, priceMonthly: 0, currency: 'KES' },
 };

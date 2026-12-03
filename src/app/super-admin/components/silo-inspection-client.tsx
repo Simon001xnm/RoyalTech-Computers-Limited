@@ -292,7 +292,7 @@ export function SiloInspectionClient({ companyId }: SiloInspectionClientProps) {
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
                 <TabsList className="bg-white/5 p-1.5 border border-white/10 mb-8 h-14 rounded-2xl w-fit">
                     <TabsTrigger value="overview" className="px-8 font-black uppercase text-[10px] tracking-widest h-full rounded-xl data-[state=active]:bg-white data-[state=active]:text-black">
-                        <Zap className="h-3.5 w-3.5 mr-2" /> Intelligence Node
+                        <Zap className="h-3.5 w-3.5 mr-2" /> Intelligence Hub
                     </TabsTrigger>
                     <TabsTrigger value="staff" className="px-8 font-black uppercase text-[10px] tracking-widest h-full rounded-xl data-[state=active]:bg-white data-[state=active]:text-black">
                         <Users className="h-3.5 w-3.5 mr-2" /> Operator Pool
@@ -323,7 +323,7 @@ export function SiloInspectionClient({ companyId }: SiloInspectionClientProps) {
                         </Card>
                         <Card className="bg-[#141414] border-white/5 p-8 flex items-center justify-between border-b-4 border-primary">
                             <div className="space-y-1">
-                                <p className="text-[10px] font-black uppercase text-white/20 tracking-widest">Silo Deployment</p>
+                                <p className="text-[10px] font-black uppercase text-white/20 tracking-widest">Deployment Date</p>
                                 <p className="text-xl font-black text-white">{company?.createdAt ? format(parseISO(company.createdAt), 'dd MMM yyyy') : '--'}</p>
                             </div>
                             <div className="bg-green-500/10 p-4 rounded-2xl text-green-500"><ShieldCheck className="h-8 w-8" /></div>
@@ -448,7 +448,7 @@ export function SiloInspectionClient({ companyId }: SiloInspectionClientProps) {
                         <CardHeader className="bg-white/[0.02] border-b border-white/5 p-6 flex flex-row items-center justify-between">
                             <CardTitle className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2">
                                 <History className="h-4 w-4" />
-                                Global Silo Stream
+                                Global Transaction Stream
                             </CardTitle>
                             <div className="flex items-center gap-4">
                                 <div className="relative">

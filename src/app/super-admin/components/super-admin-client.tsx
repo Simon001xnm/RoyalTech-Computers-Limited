@@ -106,14 +106,14 @@ export function SuperAdminClient() {
     return companies.filter(c => c.status === 'awaiting_payment_verification');
   }, [companies]);
 
-  const handleApproveNode = async (id: string, name: string) => {
+  const handleApproveAccount = async (id: string, name: string) => {
     try {
         await updateDoc(doc(firestore, 'companies', id), {
             status: 'active',
             plan: 'free',
             updatedAt: new Date().toISOString()
         });
-        toast({ title: "Node Approved for Trial", description: `${name} can now access the system.` });
+        toast({ title: "Account Approved for Trial", description: `${name} can now access the system.` });
     } catch (e) { toast({ variant: 'destructive', title: "Approval Failed" }); }
   };
 
@@ -124,17 +124,17 @@ export function SuperAdminClient() {
             plan: 'basic',
             updatedAt: new Date().toISOString()
         });
-        toast({ title: "Payment Verified", description: `${name} marked as PAID. Node upgraded to Standard.` });
+        toast({ title: "Payment Verified", description: `${name} marked as PAID. Account upgraded to Standard.` });
     } catch (e) { toast({ variant: 'destructive', title: "Verification Failed" }); }
   };
 
-  const handleRejectNode = async (id: string) => {
+  const handleRejectAccount = async (id: string) => {
     try {
         await updateDoc(doc(firestore, 'companies', id), {
             status: 'suspended',
             updatedAt: new Date().toISOString()
         });
-        toast({ title: "Installation Rejected" });
+        toast({ title: "Account Rejected" });
     } catch (e) {}
   };
 
@@ -186,8 +186,8 @@ export function SuperAdminClient() {
                                         </div>
                                     </div>
                                     <div className="flex gap-2">
-                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-green-500 hover:bg-green-500/10" onClick={() => handleApproveNode(node.id, node.name)}><CircleCheck className="h-5 w-5" /></Button>
-                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-red-500 hover:bg-red-500/10" onClick={() => handleRejectNode(node.id)}><CircleX className="h-5 w-5" /></Button>
+                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-green-500 hover:bg-green-500/10" onClick={() => handleApproveAccount(node.id, node.name)}><CircleCheck className="h-5 w-5" /></Button>
+                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-red-500 hover:bg-red-500/10" onClick={() => handleRejectAccount(node.id)}><CircleX className="h-5 w-5" /></Button>
                                     </div>
                                 </div>
                             ))}

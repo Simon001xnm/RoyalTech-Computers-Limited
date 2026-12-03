@@ -36,8 +36,8 @@ export const PRICING = {
     ONE_TIME_SETUP: 0,
     ANNUAL_SUBSCRIPTION: 10000,
     PLANS: [
-        { id: 'monthly', name: 'Monthly Node Access', price: 2500, duration: '1 Month' },
-        { id: 'quarterly', name: '3-Month Auto-Sync', price: 4500, duration: '3 Months' },
+        { id: 'monthly', name: 'Monthly Access', price: 2500, duration: '1 Month' },
+        { id: 'quarterly', name: '3-Month Sync', price: 4500, duration: '3 Months' },
         { id: 'annual', name: 'Annual Enterprise', price: 10000, duration: '12 Months' }
     ]
 };
