@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
@@ -146,7 +145,6 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
     const auth = useAuth();
     const [isDark, setIsDark] = useState(false);
     const [barcodeBuffer, setBarcodeBuffer] = useState("");
-    const [isLockForced, setIsLockForced] = useState(false);
 
     const isSuperAdmin = userProfile?.role === 'super_admin';
     const isFreePlan = company?.plan === 'free';
@@ -160,24 +158,6 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
         }
     }, []);
 
-    const handleGlobalInteraction = (e: React.MouseEvent) => {
-        if (!isSaaSBlocked) return;
-
-        const target = e.target as HTMLElement;
-        const isLogoutButton = target.closest('[data-logout-btn]');
-        const isProfileTrigger = target.closest('[data-profile-trigger]');
-        const isWithinDropdown = target.closest('[data-radix-popper-content-wrapper]');
-        const isWithinModal = target.closest('[role="dialog"]');
-
-        if (isProfileTrigger || isLogoutButton || isWithinModal || (isWithinDropdown && !target.closest('[data-settings-link]'))) {
-            return;
-        }
-
-        e.preventDefault();
-        e.stopPropagation();
-        setIsLockForced(true);
-    };
-
     const handleLogout = () => {
         if (auth) {
             logger.business('Identity', 'Shop Session Ended', { email: user?.email });
@@ -186,7 +166,7 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
     };
 
   return (
-    <div onClickCapture={handleGlobalInteraction} className="min-h-screen">
+    <div className="min-h-screen">
         <SidebarProvider defaultOpen={false}>
         <Sidebar variant="sidebar" collapsible="icon" className="bg-transparent border-none no-print group-data-[side=left]:ml-4 group-data-[side=left]:my-4 z-40 hidden md:flex">
             <div className="flex flex-col h-full bg-sidebar rounded-[2.5rem] shadow-2xl border border-sidebar-border overflow-hidden">
@@ -286,8 +266,8 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
             </main>
             
             <SubscriptionPaymentModal 
-                open={isLockForced} 
-                onClose={() => setIsLockForced(false)} 
+                open={isSaaSBlocked} 
+                onClose={() => {}} 
                 shopName={company?.name || 'My Shop'} 
                 allowClose={false}
             />
@@ -317,7 +297,6 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
     const isPublic = pathname === '/' || AUTH_PATHS.includes(pathname) || PUBLIC_PREFIXES.some(prefix => pathname.startsWith(prefix));
 
-    // Nanosecond Redirection Logic: Redirect immediately if logged out on a protected page
     useEffect(() => {
         if (!isUserLoading && !user && !isPublic) {
             router.replace('/');
@@ -331,7 +310,6 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
     if (!user) {
         if (isPublic) return <>{children}</>;
-        // Return null to avoid flickering while useEffect triggers the redirect
         return null; 
     }
 

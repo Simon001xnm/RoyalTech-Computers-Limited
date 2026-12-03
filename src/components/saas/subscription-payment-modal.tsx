@@ -20,12 +20,13 @@ import {
     Copy, 
     ArrowLeft,
     TriangleAlert,
-    CreditCard
+    CreditCard,
+    LogOut
 } from 'lucide-react';
 import { PRICING } from '@/lib/constants';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { useFirestore } from '@/firebase';
+import { useFirestore, useAuth } from '@/firebase';
 import { useSaaS } from '@/components/saas/saas-provider';
 import { doc, updateDoc } from 'firebase/firestore';
 
@@ -38,15 +39,18 @@ interface SubscriptionPaymentModalProps {
 
 /**
  * @fileOverview Mandatory Subscription Payment Gateway with Token Generation
+ * Hardened to be non-dismissible for unpaid accounts.
  */
 export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose = false }: SubscriptionPaymentModalProps) {
   const [step, setStep] = useState<'picker' | 'payment'>('picker');
   const [selectedPlan, setSelectedPlan] = useState<any>(null);
   const [paymentMethod, setMethod] = useState<'mpesa' | 'paypal'>('mpesa');
   const [isProcessing, setIsProcessing] = useState(false);
+  
   const { toast } = useToast();
   const { tenant } = useSaaS();
   const firestore = useFirestore();
+  const auth = useAuth();
 
   const auditToken = useMemo(() => {
     if (!selectedPlan) return null;
@@ -58,6 +62,10 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
   const handleSelectPlan = (plan: any) => {
     setSelectedPlan(plan);
     setStep('payment');
+  };
+
+  const handleLogout = () => {
+    auth?.signOut();
   };
 
   const handleNotifyAdmin = async () => {
@@ -87,7 +95,11 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o && allowClose) onClose(); }}>
-      <DialogContent className="sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2rem] no-print" onPointerDownOutside={(e) => !allowClose && e.preventDefault()} onEscapeKeyDown={(e) => !allowClose && e.preventDefault()}>
+      <DialogContent 
+        className="sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2rem] no-print" 
+        onPointerDownOutside={(e) => !allowClose && e.preventDefault()} 
+        onEscapeKeyDown={(e) => !allowClose && e.preventDefault()}
+      >
         <div className="bg-destructive/10 p-8 text-center border-b border-destructive/20 relative overflow-hidden">
              <div className="absolute top-0 right-0 opacity-5 -mr-10 -mt-10">
                  <ShieldAlert className="h-40 w-40 text-destructive" />
@@ -96,7 +108,7 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
                 <Lock className="h-10 w-10 text-destructive" />
              </div>
              <DialogTitle className="text-3xl font-black uppercase tracking-tighter text-destructive">
-                {step === 'picker' ? "Activate Your Node" : "Settlement Protocol"}
+                Subscription Required
              </DialogTitle>
              <DialogDescription className="font-bold text-[11px] uppercase tracking-[0.2em] mt-2 text-destructive/60">
                  Workspace Identity: {shopName}
@@ -107,7 +119,7 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
             {step === 'picker' ? (
                 <div className="space-y-6">
                     <div className="text-center space-y-2 mb-4">
-                        <p className="text-sm font-bold text-muted-foreground">Select a subscription plan to continue using your shop node.</p>
+                        <p className="text-sm font-bold text-muted-foreground">Please select a plan to activate your shop node. Access is currently restricted.</p>
                         <p className="text-[10px] font-black uppercase tracking-widest text-primary/40">Audit Token will be generated upon selection</p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -126,10 +138,18 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
                             </button>
                         ))}
                     </div>
-                    <div className="pt-6 border-t text-center">
-                        <p className="text-xs font-black text-destructive uppercase tracking-widest">
+                    
+                    <div className="pt-6 border-t flex flex-col gap-3">
+                        <p className="text-xs font-black text-destructive uppercase tracking-widest text-center">
                             * System lock active until payment is verified.
                         </p>
+                        <Button 
+                            variant="ghost" 
+                            onClick={handleLogout}
+                            className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-destructive"
+                        >
+                            <LogOut className="h-3 w-3 mr-2" /> Exit Workspace (Logout)
+                        </Button>
                     </div>
                 </div>
             ) : (
@@ -163,7 +183,7 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
 
                         <div className="space-y-6">
                             <div className="space-y-4">
-                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Settlement Gateway</Label>
+                                <label className="text-[10px] font-black uppercase tracking-widest opacity-60">Settlement Gateway</label>
                                 <div className="grid grid-cols-2 gap-3">
                                     <Button 
                                         variant="outline" 
