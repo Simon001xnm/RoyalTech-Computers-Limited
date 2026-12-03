@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, Suspense } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
 import { collection, query, where, doc, writeBatch, getDocs } from 'firebase/firestore';
 import { useSaaS } from '@/components/saas/saas-provider';
@@ -74,7 +74,25 @@ import {
 import { LandingPage } from '@/components/marketing/landing-page';
 import { MarketingWrapper } from '@/components/marketing/marketing-wrapper';
 
+/**
+ * RootPage: Next.js 15 entry point.
+ * Wraps Client Component logic in Suspense to prevent build-time bailout
+ * when using useSearchParams().
+ */
 export default function RootPage() {
+  return (
+    <Suspense fallback={
+        <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white">
+            <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
+            <p className="text-[10px] font-black uppercase tracking-widest mt-4 animate-pulse">Initializing Hub...</p>
+        </div>
+    }>
+      <RootPageContent />
+    </Suspense>
+  );
+}
+
+function RootPageContent() {
   const { user, isUserLoading } = useUser();
   const { tenant } = useSaaS();
 
@@ -84,6 +102,15 @@ export default function RootPage() {
           <LandingPage />
         </MarketingWrapper>
       );
+  }
+
+  if (isUserLoading) {
+    return (
+        <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white">
+            <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
+            <p className="text-[10px] font-black uppercase tracking-widest mt-4 animate-pulse">Establishing Connection...</p>
+        </div>
+    );
   }
 
   return <DashboardPage />;
