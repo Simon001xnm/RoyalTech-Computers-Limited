@@ -9,7 +9,7 @@ import { APP_NAME } from '@/lib/constants';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { LogOut, Building2, Sun, Moon, Wifi, WifiOff, Barcode, Shield, Settings, Zap, TriangleAlert, Clock } from 'lucide-react';
+import { LogOut, Building2, Wifi, WifiOff, Barcode, Shield, Settings, Zap, Clock } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { doc } from 'firebase/firestore';
 import type { User as AppUser, Company } from '@/types';
@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils';
 import { useSaaS } from '@/components/saas/saas-provider';
 import { Badge } from '../ui/badge';
 import { SubscriptionPaymentModal } from '@/components/saas/subscription-payment-modal';
-import { differenceInHours, parseISO } from 'date-fns';
+import { differenceInSeconds, parseISO, addHours } from 'date-fns';
 
 const AUTH_PATHS = ['/login', '/signup'];
 const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/legal'];
@@ -70,6 +70,59 @@ function ScannerStatus() {
     );
 }
 
+function LiveGraceTimer({ startedAt }: { startedAt: string }) {
+    const [timeLeft, setTimeLeft] = useState("");
+
+    useEffect(() => {
+        const updateTimer = () => {
+            const expiry = addHours(parseISO(startedAt), 24);
+            const diffSeconds = differenceInSeconds(expiry, new Date());
+            
+            if (diffSeconds <= 0) {
+                setTimeLeft("00:00:00");
+                return;
+            }
+
+            const h = Math.floor(diffSeconds / 3600);
+            const m = Math.floor((diffSeconds % 3600) / 60);
+            const s = diffSeconds % 60;
+            
+            setTimeLeft(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`);
+        };
+
+        const interval = setInterval(updateTimer, 1000);
+        updateTimer();
+        return () => clearInterval(interval);
+    }, [startedAt]);
+
+    return <span className="font-mono text-xs sm:text-sm">{timeLeft}</span>;
+}
+
+function GracePeriodBanner({ startedAt }: { startedAt: string }) {
+    return (
+        <div className="w-full bg-orange-600 text-white px-4 py-2 flex items-center justify-between sticky top-0 z-[60] shadow-xl no-print">
+            <div className="flex items-center gap-3">
+                <Clock className="h-4 w-4 animate-pulse" />
+                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
+                    <p className="text-[10px] font-black uppercase tracking-widest">
+                        Grace Period Active
+                    </p>
+                    <div className="bg-black/20 px-2 py-0.5 rounded flex items-center gap-2">
+                        <p className="text-[9px] font-bold opacity-60 uppercase">Time Remaining:</p>
+                        <LiveGraceTimer startedAt={startedAt} />
+                    </div>
+                </div>
+            </div>
+            <div className="flex items-center gap-3">
+                <p className="text-[9px] font-bold uppercase hidden md:block opacity-80">Renew subscription to avoid automatic lockdown</p>
+                <Button variant="outline" className="h-8 px-4 bg-white text-orange-700 border-none font-black text-[9px] uppercase tracking-widest hover:bg-orange-50" asChild>
+                    <Link href="/profile">Renew Now</Link>
+                </Button>
+            </div>
+        </div>
+    );
+}
+
 function BrandedLoader({ title }: { title?: string }) {
     return (
         <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white space-y-8 animate-in fade-in duration-1000">
@@ -89,25 +142,6 @@ function BrandedLoader({ title }: { title?: string }) {
     );
 }
 
-function GracePeriodBanner({ hoursRemaining }: { hoursRemaining: number }) {
-    return (
-        <div className="w-full bg-orange-600 text-white px-4 py-2 flex items-center justify-between sticky top-0 z-[60] shadow-xl no-print">
-            <div className="flex items-center gap-3">
-                <Clock className="h-4 w-4 animate-pulse" />
-                <p className="text-[10px] font-black uppercase tracking-widest">
-                    Grace Period Active: {hoursRemaining} hours left.
-                </p>
-            </div>
-            <div className="flex items-center gap-3">
-                <p className="text-[9px] font-bold uppercase hidden md:block opacity-80">Renew subscription to avoid automatic lockdown</p>
-                <Button variant="outline" className="h-7 px-3 bg-white text-orange-700 border-none font-black text-[8px] uppercase tracking-widest hover:bg-orange-50" asChild>
-                    <Link href="/profile">Make Payment</Link>
-                </Button>
-            </div>
-        </div>
-    );
-}
-
 function AuthenticatedLayout({ children, userProfile, company }: { children: React.ReactNode, userProfile: AppUser | null, company: Company | null | undefined }) {
     const { user } = useUser();
     const auth = useAuth();
@@ -118,11 +152,10 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
     const isUnpaid = !isSuperAdmin && company?.isPaid !== true;
 
     const graceStatus = useMemo(() => {
-        if (!company?.gracePeriodStartedAt) return { active: false, remaining: 0 };
-        const started = parseISO(company.gracePeriodStartedAt);
-        const diff = differenceInHours(new Date(), started);
-        const remaining = Math.max(0, 24 - diff);
-        return { active: remaining > 0, remaining };
+        if (!company?.gracePeriodStartedAt) return { active: false, startedAt: null };
+        const expiry = addHours(parseISO(company.gracePeriodStartedAt), 24);
+        const active = differenceInSeconds(expiry, new Date()) > 0;
+        return { active, startedAt: company.gracePeriodStartedAt };
     }, [company?.gracePeriodStartedAt]);
 
     const handleLogout = useCallback(() => {
@@ -158,7 +191,7 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
         onClickCapture={handleGlobalInteraction}
         onContextMenuCapture={handleGlobalInteraction}
     >
-        {graceStatus.active && <GracePeriodBanner hoursRemaining={graceStatus.remaining} />}
+        {graceStatus.active && graceStatus.startedAt && <GracePeriodBanner startedAt={graceStatus.startedAt} />}
 
         <SidebarProvider defaultOpen={false}>
         <Sidebar variant="sidebar" collapsible="icon" className="bg-transparent border-none no-print group-data-[side=left]:ml-4 group-data-[side=left]:my-4 z-40 hidden md:flex">

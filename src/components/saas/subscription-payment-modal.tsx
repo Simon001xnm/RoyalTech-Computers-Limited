@@ -38,7 +38,7 @@ interface SubscriptionPaymentModalProps {
 
 /**
  * @fileOverview Compact Access Locking Form
- * Reduced size, optimized typography, and Grace Period logic.
+ * Implementation of the shared 24-hour grace period activation.
  */
 export function SubscriptionPaymentModal({ open, onClose, shopName, companyId, hasUsedGrace = false, allowClose = false }: SubscriptionPaymentModalProps) {
   const auth = useAuth();
@@ -62,12 +62,13 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, companyId, h
     if (!companyId || hasUsedGrace) return;
     setIsActivatingGrace(true);
     try {
+        const timestamp = new Date().toISOString();
         await updateDoc(doc(firestore, 'companies', companyId), {
-            gracePeriodStartedAt: new Date().toISOString(),
+            gracePeriodStartedAt: timestamp,
             hasUsedGracePeriod: true,
-            updatedAt: new Date().toISOString()
+            updatedAt: timestamp
         });
-        toast({ title: "Grace Period Active", description: "You have 24 hours of full access." });
+        toast({ title: "Grace Period Active", description: "All users now have 24 hours of access." });
         onClose();
     } catch (e) {
         toast({ variant: 'destructive', title: "Activation Failed" });
