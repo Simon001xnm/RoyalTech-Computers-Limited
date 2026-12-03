@@ -9,7 +9,7 @@ import { APP_NAME, PRICING } from '@/lib/constants';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { LogOut, User as UserIcon, Loader2, Lock, Building2, Search, Sun, Moon, Clock, Filter, Wallet, Zap, RefreshCw, Settings, Wifi, WifiOff, Barcode, ShieldAlert, CreditCard } from 'lucide-react';
+import { LogOut, User as UserIcon, Loader2, Lock, Building2, Search, Sun, Moon, Clock, Filter, Wallet, Zap, RefreshCw, Settings, Wifi, WifiOff, Barcode, TriangleAlert, CreditCard } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { doc, collection, query, where } from 'firebase/firestore';
 import type { User as AppUser, Company } from '@/types';
@@ -28,7 +28,7 @@ import { SubscriptionPaymentModal } from '@/components/saas/subscription-payment
 import { SubscriptionReminder } from './subscription-reminder';
 
 const AUTH_PATHS = ['/login', '/signup'];
-const PUBLIC_ROOT_PATHS = ['/', '/login', '/signup'];
+const PUBLIC_ROOT_PATHS = ['/'];
 const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/legal'];
 
 /**
@@ -199,10 +199,9 @@ function BrandedLoader({ title }: { title?: string }) {
     );
 }
 
-function AuthenticatedLayout({ children, userProfile }: { children: React.ReactNode, userProfile: AppUser | null }) {
+function AuthenticatedLayout({ children, userProfile, company }: { children: React.ReactNode, userProfile: AppUser | null, company: Company | null | undefined }) {
     const { user } = useUser();
     const auth = useAuth();
-    const { tenant } = useSaaS();
     const firestore = useFirestore();
     const router = useRouter();
     const pathname = usePathname();
@@ -286,12 +285,6 @@ function AuthenticatedLayout({ children, userProfile }: { children: React.ReactN
         }
     };
 
-    const companyRef = useMemoFirebase(() => 
-      userProfile?.tenantId ? doc(firestore, 'companies', userProfile.tenantId) : null,
-      [firestore, userProfile?.tenantId]
-    );
-    const { data: company } = useDoc<Company>(companyRef);
-
     const handleLogout = () => {
         if (auth) {
             logger.business('Identity', 'Shop Session Ended', { 
@@ -305,9 +298,6 @@ function AuthenticatedLayout({ children, userProfile }: { children: React.ReactN
 
     /**
      * SUBSCRIPTION ENFORCEMENT ENGINE
-     * Mandatory Lock if:
-     * 1. Plan is 'free' AND trial (7 days) has expired.
-     * 2. Plan is 'free' AND user tries to navigate away from Dashboard (Interaction Guard).
      */
     const createdDate = useMemo(() => company?.createdAt ? parseISO(company.createdAt) : new Date(), [company?.createdAt]);
     const daysActive = useMemo(() => differenceInDays(new Date(), createdDate), [createdDate]);
@@ -319,7 +309,6 @@ function AuthenticatedLayout({ children, userProfile }: { children: React.ReactN
 
     const isInteractionLocked = useMemo(() => {
         if (!company || isSuperAdmin || company.plan !== 'free') return false;
-        // Navigation away from the Dashboard path triggers the wall immediately for free users
         return pathname !== '/';
     }, [company, isSuperAdmin, pathname]);
 
@@ -450,7 +439,7 @@ function AuthenticatedLayout({ children, userProfile }: { children: React.ReactN
             )}
             
             {!isSuperAdmin && <ModuleTutorial />}
-            {!isSuperAdmin && tenant?.id && <DebtIndicator tenantId={tenant.id} />}
+            {!isSuperAdmin && company?.id && <DebtIndicator tenantId={company.id} />}
             <NotificationCenter />
             {user && (
               <DropdownMenu>
@@ -508,4 +497,40 @@ function AuthenticatedLayout({ children, userProfile }: { children: React.ReactN
       </SidebarInset>
     </SidebarProvider>
   );
+}
+
+export function AuthGuard({ children }: { children: React.ReactNode }) {
+    const { user, isUserLoading } = useUser();
+    const firestore = useFirestore();
+    const pathname = usePathname();
+
+    const userProfileRef = useMemoFirebase(() => 
+        user ? doc(firestore, 'users', user.uid) : null, 
+        [firestore, user]
+    );
+    const { data: userProfile, isLoading: isProfileLoading } = useDoc<AppUser>(userProfileRef);
+
+    const companyRef = useMemoFirebase(() => 
+        userProfile?.tenantId ? doc(firestore, 'companies', userProfile.tenantId) : null,
+        [firestore, userProfile?.tenantId]
+    );
+    const { data: company, isLoading: isCompanyLoading } = useDoc<Company>(companyRef);
+
+    const isPublic = AUTH_PATHS.includes(pathname) || PUBLIC_PREFIXES.some(prefix => pathname.startsWith(prefix));
+
+    if (isUserLoading || isProfileLoading || (user && isCompanyLoading)) {
+        if (isPublic) return <>{children}</>;
+        return <BrandedLoader />;
+    }
+
+    if (!user) {
+        if (isPublic) return <>{children}</>;
+        return <BrandedLoader title="Redirecting..." />; 
+    }
+
+    return (
+        <AuthenticatedLayout userProfile={userProfile} company={company}>
+            {children}
+        </AuthenticatedLayout>
+    );
 }
