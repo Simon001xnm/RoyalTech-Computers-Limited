@@ -33,7 +33,6 @@ const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/l
 
 /**
  * Real-time Trial Status for Header
- * Persistent until plan is upgraded from 'free'.
  */
 function TrialStatus({ company }: { company: Company | null | undefined }) {
     const [isPaymentOpen, setIsPaymentOpen] = useState(false);
@@ -267,7 +266,6 @@ function AuthenticatedLayout({ children, userProfile }: { children: React.ReactN
         if (e.key === 'Enter') {
             const code = barcodeBuffer.trim();
             if (code) {
-                // Emit global event for POS to consume
                 window.dispatchEvent(new CustomEvent('erp-barcode-scan', { detail: code }));
                 setBarcodeBuffer("");
                 
@@ -305,22 +303,30 @@ function AuthenticatedLayout({ children, userProfile }: { children: React.ReactN
         }
     };
 
-    // SUBSCRIPTION WALL LOGIC
-    // Persistent until plan is upgraded from 'free'.
+    /**
+     * SUBSCRIPTION ENFORCEMENT ENGINE
+     * Mandatory Lock if:
+     * 1. Plan is 'free' AND trial (7 days) has expired.
+     * 2. Plan is 'free' AND user tries to navigate away from Dashboard (Interaction Guard).
+     */
+    const createdDate = useMemo(() => company?.createdAt ? parseISO(company.createdAt) : new Date(), [company?.createdAt]);
+    const daysActive = useMemo(() => differenceInDays(new Date(), createdDate), [createdDate]);
+    
     const isTrialExpired = useMemo(() => {
         if (!company || isSuperAdmin || company.plan !== 'free') return false;
-        // Even if awaiting verification, if trial is expired, the wall stays until admin marks as paid (upgrades plan)
-        const createdDate = company.createdAt ? parseISO(company.createdAt) : new Date();
-        const daysActive = differenceInDays(new Date(), createdDate);
         return daysActive >= PRICING.TRIAL_DAYS;
-    }, [company, isSuperAdmin]);
+    }, [company, isSuperAdmin, daysActive]);
+
+    const isInteractionLocked = useMemo(() => {
+        if (!company || isSuperAdmin || company.plan !== 'free') return false;
+        // Navigation away from the Dashboard path triggers the wall immediately for free users
+        return pathname !== '/';
+    }, [company, isSuperAdmin, pathname]);
 
     const isTrialing = useMemo(() => {
         if (!company || isSuperAdmin || company.plan !== 'free') return false;
-        const createdDate = company.createdAt ? parseISO(company.createdAt) : new Date();
-        const daysActive = differenceInDays(new Date(), createdDate);
         return daysActive < PRICING.TRIAL_DAYS;
-    }, [company, isSuperAdmin]);
+    }, [company, isSuperAdmin, daysActive]);
 
   return (
     <SidebarProvider defaultOpen={false}>
@@ -491,12 +497,13 @@ function AuthenticatedLayout({ children, userProfile }: { children: React.ReactN
           {children}
         </main>
         
-        {isTrialing && <SubscriptionReminder />}
+        {isTrialing && pathname === '/' && <SubscriptionReminder />}
 
         <SubscriptionPaymentModal 
-            open={isTrialExpired} 
+            open={isTrialExpired || isInteractionLocked} 
             onClose={() => {}} 
             shopName={company?.name || 'My Shop'} 
+            allowClose={!isTrialExpired && !isInteractionLocked}
         />
       </SidebarInset>
     </SidebarProvider>

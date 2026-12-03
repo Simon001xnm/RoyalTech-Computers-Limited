@@ -73,6 +73,7 @@ import {
 } from 'recharts';
 import { LandingPage } from '@/components/marketing/landing-page';
 import { MarketingWrapper } from '@/components/marketing/marketing-wrapper';
+import { SubscriptionPaymentModal } from '@/components/saas/subscription-payment-modal';
 
 export default function RootPage() {
   const { user, isUserLoading } = useUser();
@@ -107,7 +108,7 @@ const PriceRibbon = (props: any) => {
 };
 
 function DashboardPage() {
-  const { tenant } = useSaaS();
+  const { tenant, plan, isLegacyUser } = useSaaS();
   const firestore = useFirestore();
   const { user } = useUser();
   const { toast } = useToast();
@@ -134,6 +135,9 @@ function DashboardPage() {
   const [isExporting, setIsExporting] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState<AppDocument | null>(null);
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
+  
+  // Mandatory Settlement State for Dashboard Interactivity
+  const [isMandatorySettlementOpen, setIsMandatorySettlementOpen] = useState(false);
 
   const [cart, setCart] = useState<any[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
@@ -238,6 +242,16 @@ function DashboardPage() {
     });
   }, [sales, expenses]);
 
+  const isFree = plan?.tier === 'free' && !isLegacyUser;
+
+  const handleShieldedAction = (action: () => void) => {
+      if (isFree) {
+          setIsMandatorySettlementOpen(true);
+      } else {
+          action();
+      }
+  };
+
   const handleOpenConfigDialog = (product: any) => {
     setConfiguringProduct(product);
     setConfigQty('1');
@@ -265,6 +279,8 @@ function DashboardPage() {
 
   const handleFinishSale = async () => {
     if (!tenant || !user || !selectedCustomer || cart.length === 0 || !posAction) return;
+    if (isFree) { setIsMandatorySettlementOpen(true); return; }
+
     setIsProcessingSale(true);
     try {
         const batch = writeBatch(firestore);
@@ -272,6 +288,7 @@ function DashboardPage() {
         const typeCount = documents?.filter(d => d.type === posAction).length || 0;
         const seq = typeCount + 1;
         const docTitle = `${posAction} #${String(seq).padStart(3, '0')}`;
+        
         const documentData = {
             tenantId: tenant.id, type: posAction, title: docTitle, generatedDate: timestamp, relatedTo: selectedCustomer.name,
             data: { items: cart.map(i => ({ ...i, productId: i.id, type: 'asset' })), subtotal: cartSubtotal, vat: cartVat, total: cartTotal, amountPaid: posAction === 'Receipt' ? cartTotal : 0, balance: posAction === 'Receipt' ? 0 : cartTotal, customer: selectedCustomer, applyVat, invoiceNumber: docTitle, paymentMethod: 'Cash',
@@ -300,6 +317,8 @@ function DashboardPage() {
   };
 
   const handleDownloadPdf = async (docObj: AppDocument) => {
+    if (isFree) { setIsMandatorySettlementOpen(true); return; }
+    
     setIsExporting(true);
     const { default: html2canvas } = await import('html2canvas');
     const { default: jsPDF } = await import('jspdf');
@@ -335,8 +354,8 @@ function DashboardPage() {
     { accessorKey: "relatedTo", header: "Client", cell: ({ row }) => <span className="text-[9px] font-bold truncate block max-w-[80px] sm:max-w-none">{row.original.relatedTo || 'Walk-in'}</span> },
     { accessorKey: "type", header: "Type", cell: ({ row }) => <Badge className="text-[7px] font-bold h-3.5 px-1.5 border-none bg-primary/5 text-primary">{row.original.type}</Badge> },
     { accessorKey: "total", header: () => <div className="text-right">Amt</div>, cell: ({ row }) => <div className="text-right font-bold text-[10px]">{Number(row.original.data?.total || 0).toLocaleString()}</div> },
-    { id: "actions", header: () => <div className="text-right pr-2">Ops</div>, cell: ({ row }) => <div className="flex justify-end gap-1.5 pr-2"><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setSelectedDocument(row.original); setIsPdfPreviewOpen(true); }}><Eye className="h-3 w-3" /></Button><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDownloadPdf(row.original)}><Download className="h-3 w-3" /></Button></div> }
-  ], []);
+    { id: "actions", header: () => <div className="text-right pr-2">Ops</div>, cell: ({ row }) => <div className="flex justify-end gap-1.5 pr-2"><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleShieldedAction(() => { setSelectedDocument(row.original); setIsPdfPreviewOpen(true); })}><Eye className="h-3 w-3" /></Button><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDownloadPdf(row.original)}><Download className="h-3 w-3" /></Button></div> }
+  ], [isFree]);
 
   const activityTable = useReactTable({ data: stats?.items || [], columns: tableColumns, state: { pagination }, onPaginationChange: setPagination, getCoreRowModel: getCoreRowModel(), getPaginationRowModel: getPaginationRowModel() });
 
@@ -398,7 +417,7 @@ function DashboardPage() {
             </CardHeader>
             <CardContent className="p-3 sm:p-6 space-y-4">
                 <div className="grid grid-cols-3 gap-1.5">
-                    {['Receipt', 'Invoice', 'Quotation'].map(type => (<Button key={type} variant={posAction === type ? 'default' : 'outline'} onClick={() => setPosAction(type as DocumentType)} className="h-8 text-[8px] font-bold rounded-lg border-2 px-0">{type === 'Quotation' ? 'Quote' : type}</Button>))}
+                    {['Receipt', 'Invoice', 'Quotation'].map(type => (<Button key={type} variant={posAction === type ? 'default' : 'outline'} onClick={() => handleShieldedAction(() => setPosAction(type as DocumentType))} className="h-8 text-[8px] font-bold rounded-lg border-2 px-0">{type === 'Quotation' ? 'Quote' : type}</Button>))}
                 </div>
                 <Popover open={customerSearchOpen} onOpenChange={setCustomerSearchOpen}>
                     <PopoverTrigger asChild disabled={!posAction}><Button variant="outline" className="w-full h-10 justify-between text-[9px] font-bold bg-background border-2 rounded-lg"><span className="truncate">{selectedCustomer ? selectedCustomer.name : '1. Link Account'}</span><Search className="h-3 w-3 opacity-20" /></Button></PopoverTrigger>
@@ -444,6 +463,13 @@ function DashboardPage() {
           <div className="flex-grow overflow-auto bg-slate-400/30 flex justify-center p-2"><div id="dashboard-export-target" className="shrink-0 relative origin-top scale-[0.4] sm:scale-[0.7] md:scale-100 bg-white shadow-2xl">{renderPdfPreview()}</div></div>
         </DialogContent>
       </Dialog>
+
+      <SubscriptionPaymentModal 
+        open={isMandatorySettlementOpen} 
+        onClose={() => setIsMandatorySettlementOpen(false)} 
+        shopName={workspaceProfile?.name || 'My Shop'} 
+        allowClose={false}
+      />
     </div>
   );
 }
