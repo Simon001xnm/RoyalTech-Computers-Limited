@@ -34,6 +34,8 @@ export const PRICING = {
     TRIAL_DAYS: 7,
     PAYPAL_LINK: "https://www.paypal.com/ncp/payment/NM6ABHACZT34S",
     TILL_NUMBER: "8560576",
+    ONE_TIME_SETUP: 0,
+    ANNUAL_SUBSCRIPTION: 10000,
     PLANS: [
         { id: 'monthly', name: 'Monthly Node Access', price: 2500, duration: '1 Month' },
         { id: 'quarterly', name: '3-Month Auto-Sync', price: 4500, duration: '3 Months' },

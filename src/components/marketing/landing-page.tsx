@@ -1,3 +1,4 @@
+
 'use client';
 
 import React from 'react';
@@ -6,7 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { 
     Zap, 
-    CheckCircle2, 
+    CircleCheckBig, 
     Star, 
     Package, 
     Utensils, 
@@ -118,63 +119,61 @@ export function LandingPage() {
         <div className="max-w-7xl mx-auto space-y-16">
             <motion.div className="flex justify-center" {...animations.fadeIn}>
                 <div className={cn(floatingGlass, "p-10 text-center space-y-4 max-w-3xl")}>
-                    <Badge variant="outline" className="font-bold uppercase text-[10px] tracking-widest px-4 h-7 border-primary/20 bg-white/50 text-primary">Simple Pricing</Badge>
-                    <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-shadow-md">Invest in Your Growth</h2>
-                    <p className="text-muted-foreground font-medium max-w-2xl mx-auto opacity-80">No complex monthly fees. A simple, transparent investment for a lifetime of stable operations.</p>
+                    <Badge variant="outline" className="font-bold uppercase text-[10px] tracking-widest px-4 h-7 border-primary/20 bg-white/50 text-primary">Subscription Packages</Badge>
+                    <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-shadow-md">Choose Your Plan</h2>
+                    <p className="text-muted-foreground font-medium max-w-2xl mx-auto opacity-80">Simple, transparent investment for a lifetime of stable operations.</p>
                 </div>
             </motion.div>
 
-            <div className="flex justify-center">
-                <motion.div 
-                    className={cn(floatingGlass, "w-full max-w-lg p-10 sm:p-16 border-t-8 border-t-[#eab308] relative")}
-                    initial={{ opacity: 0, y: 50 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true }}
-                >
-                    <div className="absolute -top-5 right-10 bg-[#eab308] text-black font-black text-[10px] px-6 py-2 rounded-full shadow-xl uppercase tracking-[0.2em]">
-                        7-Day Free Trial Included
-                    </div>
-                    
-                    <div className="space-y-8">
-                        <div className="space-y-4">
-                            <h3 className="text-2xl font-black uppercase tracking-tighter">Enterprise Hub</h3>
-                            <p className="text-sm text-muted-foreground font-medium opacity-80">Complete management suite for professional retailers.</p>
-                        </div>
-
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+                {PRICING.PLANS.map((plan, i) => (
+                    <motion.div 
+                        key={plan.id}
+                        className={cn(
+                            floatingGlass, 
+                            "p-8 sm:p-12 relative group hover:-translate-y-2 transition-all",
+                            i === 2 ? "border-t-8 border-t-[#eab308]" : "border-t-8 border-t-primary/20"
+                        )}
+                        initial={{ opacity: 0, y: 30 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ delay: i * 0.1 }}
+                    >
                         <div className="space-y-6">
-                            <div className="flex items-end gap-2">
-                                <span className="text-5xl font-black tracking-tighter">KES {PRICING.ONE_TIME_SETUP.toLocaleString()}</span>
-                                <span className="text-xs font-bold uppercase opacity-40 mb-2">/ One-time Setup</span>
+                            <div className="space-y-2">
+                                <h3 className="text-xl font-black uppercase tracking-tighter">{plan.name}</h3>
+                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Valid for {plan.duration}</p>
                             </div>
-                            <div className="flex items-end gap-2">
-                                <span className="text-3xl font-black tracking-tighter">KES {PRICING.ANNUAL_SUBSCRIPTION.toLocaleString()}</span>
-                                <span className="text-xs font-bold uppercase opacity-40 mb-1.5">/ Annual License</span>
+
+                            <div className="flex items-end gap-1">
+                                <span className="text-4xl font-black tracking-tighter">KES {plan.price.toLocaleString()}</span>
+                                <span className="text-[10px] font-bold uppercase opacity-40 mb-1.5">/ One-time</span>
                             </div>
-                        </div>
 
-                        <div className="space-y-4 pt-6">
-                            {[
-                                'Real-time Inventory & Low Stock Alerts',
-                                'Professional A4 & Thermal Receipts',
-                                'M-Pesa STK Push Integration',
-                                'KRA Compliant Financial Reports',
-                                'Staff Role & Permission Management',
-                                '24/7 Priority Engineer Support'
-                            ].map(feature => (
-                                <div key={feature} className="flex items-center gap-3">
-                                    <div className="bg-green-50/10 p-1 rounded-full"><CheckCircle2 className="h-4 w-4 text-green-600" /></div>
-                                    <span className="text-[11px] font-bold uppercase tracking-tight opacity-70">{feature}</span>
-                                </div>
-                            ))}
-                        </div>
+                            <div className="space-y-4 pt-4 border-t border-black/5">
+                                {[
+                                    'Full POS Access',
+                                    'Inventory & Stock Logs',
+                                    'M-Pesa Integration',
+                                    'Digital Receipts',
+                                    '7-Day Free Trial'
+                                ].map(f => (
+                                    <div key={f} className="flex items-center gap-3">
+                                        <div className="bg-green-500/10 p-1 rounded-full"><CircleCheckBig className="h-3 w-3 text-green-600" /></div>
+                                        <span className="text-[10px] font-bold uppercase tracking-tight opacity-70">{f}</span>
+                                    </div>
+                                ))}
+                            </div>
 
-                        <div className="pt-8">
-                            <Button asChild className="w-full h-16 text-sm font-black uppercase tracking-widest bg-[#eab308] text-black hover:bg-[#d9a307] rounded-3xl shadow-2xl">
-                                <Link href="/signup">Start Free Trial Now</Link>
+                            <Button asChild className={cn(
+                                "w-full h-12 text-[10px] font-black uppercase tracking-widest rounded-2xl shadow-xl transition-all",
+                                i === 2 ? "bg-[#eab308] text-black hover:bg-[#d9a307]" : "bg-primary text-white"
+                            )}>
+                                <Link href="/signup">Activate Node</Link>
                             </Button>
                         </div>
-                    </div>
-                </motion.div>
+                    </motion.div>
+                ))}
             </div>
         </div>
       </section>
