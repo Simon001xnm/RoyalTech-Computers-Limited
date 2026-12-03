@@ -11,9 +11,9 @@ export default function AuditRetiredPage() {
           <ShieldAlert className="h-12 w-12 text-muted-foreground opacity-20" />
       </div>
       <h2 className="text-2xl font-black uppercase tracking-tighter mb-2">Module Decommissioned</h2>
-      <p className="text-muted-foreground max-w-md">The Audit Trail module has been removed from this node per system configuration updates.</p>
+      <p className="text-muted-foreground max-w-md">The Audit Trail module has been removed from this account per system configuration updates.</p>
       <Button asChild className="mt-8" variant="outline">
-          <Link href="/">Return to Command Center</Link>
+          <Link href="/">Return to Dashboard</Link>
       </Button>
     </div>
   );

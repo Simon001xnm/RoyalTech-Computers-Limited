@@ -29,6 +29,7 @@ interface SubscriptionPaymentModalProps {
 /**
  * @fileOverview Universal Access Locking Form
  * Simple fonts, non-bypassable, Logout & Redirect protocol.
+ * Optimized to show only the Company Name in the header.
  */
 export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose = false }: SubscriptionPaymentModalProps) {
   const auth = useAuth();
@@ -59,10 +60,10 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
                 <Lock className="h-6 w-6 text-destructive" />
              </div>
              <DialogTitle className="text-xl font-black uppercase tracking-tight text-destructive">
-                Payment Required
+                {shopName}
              </DialogTitle>
-             <DialogDescription className="font-bold text-[9px] uppercase tracking-widest mt-1 text-destructive/60">
-                 {shopName} Access Restricted
+             <DialogDescription className="sr-only">
+                 Your account requires a manual subscription renewal to proceed.
              </DialogDescription>
         </div>
 
