@@ -42,7 +42,7 @@ export function LandingPage() {
 
   const installationSteps = [
     { title: 'System Audit', desc: 'We analyze your current shop workflows and hardware compatibility.', icon: Search },
-    { title: 'Cloud Deployment', desc: 'Our engineering team initializes your secure business storage and node.', icon: HardDrive },
+    { title: 'Cloud Deployment', desc: 'Our engineering team initializes your secure business storage and account.', icon: HardDrive },
     { title: 'On-site Training', desc: 'We provide hands-on training for your staff on POS and inventory.', icon: BookOpen },
     { title: 'Live Handover', desc: 'Your shop goes live with 24/7 priority support active.', icon: Rocket }
   ];
@@ -166,7 +166,7 @@ export function LandingPage() {
                                             i === 2 ? "bg-[#eab308] text-black hover:bg-[#d9a307]" : "bg-primary text-white"
                                         )}
                                     >
-                                        Activate Node
+                                        Activate Account
                                     </Button>
                                 </div>
                             </div>
@@ -185,7 +185,7 @@ export function LandingPage() {
                                 <Smartphone className="h-10 w-10 text-green-600" />
                             </div>
                             <h2 className="text-3xl font-black uppercase tracking-tighter">How to Settle Subscription</h2>
-                            <p className="text-muted-foreground text-sm font-medium">Follow these steps to activate your shop node instantly.</p>
+                            <p className="text-muted-foreground text-sm font-medium">Follow these steps to activate your shop account instantly.</p>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6">
@@ -207,7 +207,7 @@ export function LandingPage() {
 
                                 <div className="p-6 bg-red-50 border-2 border-dashed border-red-200 rounded-3xl text-center">
                                     <TriangleAlert className="h-6 w-6 text-red-600 mx-auto mb-2" />
-                                    <p className="text-xs font-black uppercase text-red-700">We do not accept Cheque</p>
+                                    <p className="text-xs font-black uppercase text-red-700">WE DON'T ACCEPT CHEQUE</p>
                                 </div>
                             </div>
 
@@ -218,7 +218,7 @@ export function LandingPage() {
                                         <Rocket className="h-20 w-20 absolute -right-4 -bottom-4 opacity-10" />
                                         <div className="space-y-2 relative z-10">
                                             <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4" /><p className="text-xs font-bold uppercase">Share Payment Receipt</p></div>
-                                            <p className="text-[10px] opacity-70 leading-relaxed">Send your M-Pesa confirmation and shop name to our support line for instant node clearance.</p>
+                                            <p className="text-[10px] opacity-70 leading-relaxed">Send your M-Pesa confirmation and shop name to our support line for instant account clearance.</p>
                                         </div>
                                         <Button asChild variant="outline" className="w-full bg-white/10 border-white/20 hover:bg-white/20 text-white font-black uppercase text-[10px] rounded-xl h-12">
                                             <Link href="https://wa.me/254758673616" target="_blank">Contact Support <ArrowRight className="ml-2 h-4 w-4" /></Link>

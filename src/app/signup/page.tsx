@@ -125,7 +125,7 @@ export default function SignUpPage() {
                 <Zap className="w-full h-full text-primary fill-primary" />
             </div>
             <h1 className="text-2xl font-black tracking-tighter text-foreground leading-none">Shop Setup</h1>
-            <p className="text-xs text-muted-foreground font-bold mt-2 uppercase tracking-widest">Create Shop Owner Account</p>
+            <p className="text-xs text-muted-foreground font-bold mt-2 uppercase tracking-widest">Create Shop Account</p>
         </div>
 
         <div className="bg-white rounded-[24px] shadow-[0_20px_50px_rgba(0,0,0,0.1)] border border-black/5 p-8 md:p-10 space-y-8">

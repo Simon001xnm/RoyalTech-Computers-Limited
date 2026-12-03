@@ -82,9 +82,9 @@ export function ModuleTutorial() {
             </div>
             {tutorial.title} Tutorial
           </DialogTitle>
-          <DialogDescription className="text-base pt-2">
+          <DialogHeader className="text-base pt-2">
             {tutorial.description}
-          </DialogDescription>
+          </DialogHeader>
         </DialogHeader>
         
         <ScrollArea className="flex-grow p-6 pt-2">
@@ -122,7 +122,7 @@ export function ModuleTutorial() {
         
         <div className="p-6 border-t bg-muted/20 text-center">
             <p className="text-[10px] text-muted-foreground tracking-[0.3em] uppercase opacity-40">
-                Connected Shop Node
+                Connected Shop
             </p>
         </div>
       </DialogContent>

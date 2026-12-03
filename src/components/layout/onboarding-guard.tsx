@@ -161,7 +161,7 @@ export function OnboardingGuard({ children }: { children: React.ReactNode }) {
                     <div className="flex items-start gap-4">
                         <div className="bg-white/10 p-2 rounded-lg mt-1"><ShieldCheck className="h-4 w-4" /></div>
                         <div>
-                            <p className="font-bold text-xs uppercase tracking-widest">SaaS Protection Active</p>
+                            <p className="font-bold text-xs uppercase tracking-widest">Protection Active</p>
                             <p className="text-[10px] opacity-60">Identity isolation enforced.</p>
                         </div>
                     </div>

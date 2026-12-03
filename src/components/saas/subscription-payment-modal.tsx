@@ -30,6 +30,7 @@ interface SubscriptionPaymentModalProps {
 /**
  * @fileOverview Universal Access Locking Form
  * Simple fonts, non-bypassable, Logout & Redirect protocol.
+ * Removed "node" and simplified English per user request.
  */
 export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose = false }: SubscriptionPaymentModalProps) {
   const auth = useAuth();
@@ -58,20 +59,20 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
                 <Lock className="h-6 w-6 text-destructive" />
              </div>
              <DialogTitle className="text-xl font-black uppercase tracking-tight text-destructive">
-                Account License Required
+                Payment Required
              </DialogTitle>
              <DialogDescription className="font-bold text-[9px] uppercase tracking-widest mt-1 text-destructive/60">
-                 {shopName} Node Interaction Blocked
+                 {shopName} Access Restricted
              </DialogDescription>
         </div>
 
         <div className="p-8 space-y-8">
             <div className="text-center space-y-1.5">
                 <p className="text-[11px] font-bold text-muted-foreground leading-relaxed uppercase">
-                    Your business node has been restricted. Select a plan to renew access.
+                    Your payment was not received. To continue, select the options below.
                 </p>
                 <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/30">
-                    System approval required for all nodes
+                    Admin must check your payment for all accounts
                 </p>
             </div>
 
@@ -100,7 +101,7 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
             <div className="pt-6 border-t flex flex-col gap-4">
                 <div className="flex items-center justify-center gap-2 text-destructive animate-pulse">
                     <ShieldAlert className="h-3 w-3" />
-                    <p className="text-[9px] font-black uppercase tracking-widest">Access suspended until manual clearance</p>
+                    <p className="text-[9px] font-black uppercase tracking-widest">Access suspended until manual check</p>
                 </div>
                 
                 <Button 
@@ -116,7 +117,7 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
 
         <div className="p-4 bg-muted/30 border-t text-center">
             <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest opacity-40">
-                Connected Node Security &bull; Engineered by Simon Styles
+                Connected Shop Security &bull; Engineered by Simon Styles
             </p>
         </div>
       </DialogContent>
