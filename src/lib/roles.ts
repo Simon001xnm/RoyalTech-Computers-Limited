@@ -1,6 +1,16 @@
 import type { NavItem, BusinessCategory } from '@/lib/constants';
 import { NAV_ITEMS } from '@/lib/constants';
 import type { User, Company } from '@/types';
+import { 
+    LayoutDashboard, 
+    Share2, 
+    Users, 
+    CreditCard, 
+    Headset, 
+    ShieldAlert, 
+    Activity, 
+    Settings 
+} from 'lucide-react';
 
 export const USER_ROLES = ['super_admin', 'admin', 'user'] as const;
 export type Role = typeof USER_ROLES[number];
@@ -30,17 +40,6 @@ export const getPermittedNavItems = (user?: User | null, company?: Company | nul
     
     // 1. Super Admin: Master Infrastructure Hub (8 Modules)
     if (role === 'super_admin') {
-        const { 
-            LayoutDashboard, 
-            Share2, 
-            Users, 
-            CreditCard, 
-            Headset, 
-            ShieldAlert, 
-            Activity, 
-            Settings 
-        } = require('lucide-react');
-
         return [
             { id: 'master_dashboard', href: '/super-admin', label: 'Master Dashboard', icon: LayoutDashboard },
             { id: 'master_data_flow', href: '/super-admin/data-flow', label: 'Data Flow', icon: Share2 },

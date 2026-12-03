@@ -9,7 +9,7 @@ import { SummaryCard } from '@/components/dashboard/summary-card';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { 
     DollarSign, 
-    FileWarning, 
+    CircleAlert, 
     TrendingUp,
     Wallet,
     Download,
@@ -198,7 +198,7 @@ function DashboardPage() {
         case 'today': interval = { start: startOfDay(now), end: endOfDay(now) }; break;
         case 'week': interval = { start: startOfWeek(now), end: endOfDay(now) }; break;
         case 'month': interval = { start: startOfMonth(now), end: endOfDay(now) }; break;
-        case 'year': interval = { start: startOfYear(now), end: endOfDay(now) }; break;
+        case 'year': interval = { start: startOfYear(now), end: endOfYear(now) }; break;
         default: interval = { start: startOfMonth(now), end: endOfDay(now) };
     }
 
@@ -274,7 +274,7 @@ function DashboardPage() {
   };
 
   const cartSubtotal = cart.reduce((acc, i) => acc + i.total, 0);
-  const cartVat = applyVat ? cartSubtotal * VAT_RATE : 0;
+  const cartVat = applyVat ? cartSubtotal * 0.16 : 0;
   const cartTotal = cartSubtotal + cartVat;
 
   const handleFinishSale = async () => {
@@ -289,21 +289,63 @@ function DashboardPage() {
         const seq = typeCount + 1;
         const docTitle = `${posAction} #${String(seq).padStart(3, '0')}`;
         
-        const documentData = {
-            tenantId: tenant.id, type: posAction, title: docTitle, generatedDate: timestamp, relatedTo: selectedCustomer.name,
-            data: { items: cart.map(i => ({ ...i, productId: i.id, type: 'asset' })), subtotal: cartSubtotal, vat: cartVat, total: cartTotal, amountPaid: posAction === 'Receipt' ? cartTotal : 0, balance: posAction === 'Receipt' ? 0 : cartTotal, customer: selectedCustomer, applyVat, invoiceNumber: docTitle, paymentMethod: 'Cash',
-                workspace: workspaceProfile ? { name: workspaceProfile.name || '', address: workspaceProfile.address || '', phone: workspaceProfile.phone || '', email: workspaceProfile.email || '', logoUrl: workspaceProfile.logoUrl || null } : null },
-            createdAt: timestamp, createdBy: { uid: user.uid, name: user.displayName || 'User' }
+        const documentDataPayload = {
+            tenantId: tenant.id, 
+            type: posAction, 
+            title: docTitle, 
+            generatedDate: timestamp, 
+            relatedTo: selectedCustomer.name,
+            data: { 
+                items: cart.map(i => ({ ...i, productId: i.id, type: 'asset' })), 
+                subtotal: cartSubtotal, 
+                vat: cartVat, 
+                total: cartTotal, 
+                amountPaid: posAction === 'Receipt' ? cartTotal : 0, 
+                balance: posAction === 'Receipt' ? 0 : cartTotal, 
+                customer: selectedCustomer, 
+                applyVat, 
+                invoiceNumber: docTitle, 
+                paymentMethod: 'Cash',
+                workspace: workspaceProfile ? { 
+                    name: workspaceProfile.name || '', 
+                    address: workspaceProfile.address || '', 
+                    phone: workspaceProfile.phone || '', 
+                    email: workspaceProfile.email || '', 
+                    logoUrl: workspaceProfile.logoUrl || null 
+                } : null 
+            },
+            createdAt: timestamp, 
+            createdBy: { uid: user.uid, name: user.displayName || 'User' }
         };
         const docRef = doc(collection(firestore, 'documents'));
-        batch.set(docRef, documentData);
+        batch.set(docRef, documentDataPayload);
         if (posAction === 'Receipt' || posAction === 'Invoice') {
             const saleRef = doc(collection(firestore, 'sales_transactions'));
-            batch.set(saleRef, { tenantId: tenant.id, date: timestamp, customerId: selectedCustomer.id, customerName: selectedCustomer.name, invoiceNumber: docTitle, items: cart.map(i => ({ ...i, productId: i.id, type: 'asset' })), subtotal: cartSubtotal, vatAmount: cartVat, total: cartTotal, amountPaid: posAction === 'Receipt' ? cartTotal : 0, balance: posAction === 'Receipt' ? 0 : cartTotal, status: posAction === 'Receipt' ? 'Paid' : 'Credit', paymentMethod: 'Cash', documentId: docRef.id, createdAt: timestamp, createdBy: { uid: user.uid, name: user.displayName || 'User' } });
+            batch.set(saleRef, { 
+                tenantId: tenant.id, 
+                date: timestamp, 
+                customerId: selectedCustomer.id, 
+                customerName: selectedCustomer.name, 
+                invoiceNumber: docTitle, 
+                items: cart.map(i => ({ ...i, productId: i.id, type: 'asset' })), 
+                subtotal: cartSubtotal, 
+                vatAmount: cartVat, 
+                total: cartTotal, 
+                amountPaid: posAction === 'Receipt' ? cartTotal : 0, 
+                balance: posAction === 'Receipt' ? 0 : cartTotal, 
+                status: posAction === 'Receipt' ? 'Paid' : 'Credit', 
+                paymentMethod: 'Cash', 
+                documentId: docRef.id, 
+                createdAt: timestamp, 
+                createdBy: { uid: user.uid, name: user.displayName || 'User' } 
+            });
             for (const item of cart) {
                 const productRef = doc(firestore, 'assets', item.id);
                 const currentProduct = assets?.find(p => p.id === item.id);
-                if (currentProduct) batch.update(productRef, { quantity: (currentProduct.quantity || 0) - item.quantity, updatedAt: timestamp });
+                if (currentProduct) batch.update(productRef, { 
+                    quantity: (currentProduct.quantity || 0) - item.quantity, 
+                    updatedAt: timestamp 
+                });
             }
         }
         await batch.commit();
@@ -350,11 +392,11 @@ function DashboardPage() {
   };
 
   const tableColumns = useMemo<ColumnDef<any>[]>(() => [
-    { accessorKey: "generatedDate", header: "Date", cell: ({ row }) => <span className="text-[9px] font-bold">{format(parseISO(row.original.generatedDate), 'dd MMM HH:mm')}</span> },
+    { accessorKey: "generatedDate", header: "Date", cell: ({ row }) => <span className="text-[9px] font-bold">{row.original.generatedDate ? format(parseISO(row.original.generatedDate), 'dd MMM HH:mm') : '--'}</span> },
     { accessorKey: "relatedTo", header: "Client", cell: ({ row }) => <span className="text-[9px] font-bold truncate block max-w-[80px] sm:max-w-none">{row.original.relatedTo || 'Walk-in'}</span> },
     { accessorKey: "type", header: "Type", cell: ({ row }) => <Badge className="text-[7px] font-bold h-3.5 px-1.5 border-none bg-primary/5 text-primary">{row.original.type}</Badge> },
     { accessorKey: "total", header: () => <div className="text-right">Amt</div>, cell: ({ row }) => <div className="text-right font-bold text-[10px]">{Number(row.original.data?.total || 0).toLocaleString()}</div> },
-    { id: "actions", header: () => <div className="text-right pr-2">Ops</div>, cell: ({ row }) => <div className="flex justify-end gap-1.5 pr-2"><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleShieldedAction(() => { setSelectedDocument(row.original); setIsPdfPreviewOpen(true); })}><Eye className="h-3 w-3" /></Button><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDownloadPdf(row.original)}><Download className="h-3 w-3" /></Button></div> }
+    { id: "actions", header: () => <div className="text-right pr-2">Ops</div>, cell: ({ row }) => <div className="flex justify-end gap-1.5 pr-2"><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleShieldedAction(() => { setSelectedDocument(row.original); setIsPdfPreviewOpen(true); })}><Eye className="h-3 w-3" /></Button><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleShieldedAction(() => handleDownloadPdf(row.original))}><Download className="h-3 w-3" /></Button></div> }
   ], [isFree]);
 
   const activityTable = useReactTable({ data: stats?.items || [], columns: tableColumns, state: { pagination }, onPaginationChange: setPagination, getCoreRowModel: getCoreRowModel(), getPaginationRowModel: getPaginationRowModel() });
@@ -371,7 +413,7 @@ function DashboardPage() {
           <SummaryCard title="Revenue" value={formatKes(stats!.totalRevenue)} icon={DollarSign} />
           <SummaryCard title="Profit" value={formatKes(stats!.totalProfit)} icon={TrendingUp} />
           <SummaryCard title="Expenses" value={formatKes(stats!.totalExpenses)} icon={Wallet} className="border-l-2 border-l-red-500" />
-          <SummaryCard title="Owed" value={formatKes(stats!.totalDebt)} icon={FileWarning} />
+          <SummaryCard title="Owed" value={formatKes(stats!.totalDebt)} icon={CircleAlert} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-3 sm:gap-8">
@@ -390,7 +432,9 @@ function DashboardPage() {
                                 <XAxis dataKey="name" fontSize={8} axisLine={false} tickLine={false} />
                                 <YAxis fontSize={8} axisLine={false} tickLine={false} />
                                 <Tooltip contentStyle={{ borderRadius: '8px', fontSize: '9px' }} />
-                                <Area type="monotone" dataKey="Revenue" stroke="#4f46e5" fillOpacity={1} fill="url(#colorRev)" strokeWidth={2}><LabelList dataKey="Revenue" content={<PriceRibbon />} /></Area>
+                                <Area type="monotone" dataKey="Revenue" stroke="#4f46e5" fillOpacity={1} fill="url(#colorRev)" strokeWidth={2}>
+                                    <LabelList dataKey="Revenue" content={PriceRibbon} />
+                                </Area>
                             </AreaChart>
                         </ResponsiveContainer>
                     </div>
@@ -404,7 +448,15 @@ function DashboardPage() {
                 </CardHeader>
                 <CardContent className="p-0 overflow-x-auto">
                     <Table>
-                        <TableHeader className="bg-muted/10"><TableRow className="hover:bg-transparent">{activityTable.getHeaderGroups()[0].headers.map(h => (<TableHead key={h.id} className="text-[8px] font-bold py-2 px-3">{flexRender(h.column.columnDef.header, h.getContext())}</TableHead>))}</TableRow></TableHeader>
+                        <TableHeader className="bg-muted/10">
+                            <TableRow className="hover:bg-transparent">
+                                {activityTable.getHeaderGroups().length > 0 && activityTable.getHeaderGroups()[0].headers.map(h => (
+                                    <TableHead key={h.id} className="text-[8px] font-bold py-2 px-3">
+                                        {flexRender(h.column.columnDef.header, h.getContext())}
+                                    </TableHead>
+                                ))}
+                            </TableRow>
+                        </TableHeader>
                         <TableBody>{activityTable.getRowModel().rows.map(row => (<TableRow key={row.id} className="h-10 border-b hover:bg-muted/5 transition-colors">{row.getVisibleCells().map(cell => (<TableCell key={cell.id} className="py-1 px-3">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>))}</TableRow>))}</TableBody>
                     </Table>
                 </CardContent>
@@ -419,11 +471,11 @@ function DashboardPage() {
                 <div className="grid grid-cols-3 gap-1.5">
                     {['Receipt', 'Invoice', 'Quotation'].map(type => (<Button key={type} variant={posAction === type ? 'default' : 'outline'} onClick={() => handleShieldedAction(() => setPosAction(type as DocumentType))} className="h-8 text-[8px] font-bold rounded-lg border-2 px-0">{type === 'Quotation' ? 'Quote' : type}</Button>))}
                 </div>
-                <Popover open={customerSearchOpen} onOpenChange={setCustomerSearchOpen}>
+                <Popover open={customerSearchOpen} onOpenChange={(o) => handleShieldedAction(() => setCustomerSearchOpen(o))}>
                     <PopoverTrigger asChild disabled={!posAction}><Button variant="outline" className="w-full h-10 justify-between text-[9px] font-bold bg-background border-2 rounded-lg"><span className="truncate">{selectedCustomer ? selectedCustomer.name : '1. Link Account'}</span><Search className="h-3 w-3 opacity-20" /></Button></PopoverTrigger>
                     <PopoverContent className="w-[280px] p-0" align="start"><Command><CommandInput placeholder="Find client..." /><CommandList><CommandEmpty>No results.</CommandEmpty><CommandGroup>{customers?.slice(0, 20).map(c => (<CommandItem key={c.id} onSelect={() => { setSelectedCustomer({ id: c.id, name: c.name }); setCustomerSearchOpen(false); }} className="p-3 font-bold text-[10px]">{c.name}</CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent>
                 </Popover>
-                <Popover open={productSearchOpen} onOpenChange={setProductSearchOpen}>
+                <Popover open={productSearchOpen} onOpenChange={(o) => handleShieldedAction(() => setProductSearchOpen(o))}>
                     <PopoverTrigger asChild disabled={!selectedCustomer}><Button variant="outline" className="w-full h-10 justify-between text-[9px] font-bold bg-background border-2 rounded-lg"><span className="truncate">2. Add Hardware</span><Plus className="h-3 w-3 opacity-20" /></Button></PopoverTrigger>
                     <PopoverContent className="w-[280px] p-0" align="start"><Command><CommandInput placeholder="Search inventory..." /><CommandList><CommandEmpty>Out of stock.</CommandEmpty><CommandGroup>{assets?.filter(p => (p.quantity || 0) > 0).map(p => (<CommandItem key={p.id} onSelect={() => handleOpenConfigDialog(p)} className="p-3"><div className="flex justify-between w-full font-bold text-[9px]"><span>{p.model}</span><span className="text-primary">{p.sellingPrice?.toLocaleString()}</span></div></CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent>
                 </Popover>
@@ -475,4 +527,3 @@ function DashboardPage() {
 }
 
 type TimeFilter = 'today' | 'week' | 'month' | 'year';
-const VAT_RATE = 0.16;

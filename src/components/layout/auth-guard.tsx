@@ -34,15 +34,15 @@ const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/l
 /**
  * Real-time Trial Status for Header
  */
-function TrialStatus({ company }: { company: Company | null | undefined }) {
+function TrialStatus({ company, isSuperAdmin }: { company: Company | null | undefined, isSuperAdmin: boolean }) {
     const [isPaymentOpen, setIsPaymentOpen] = useState(false);
     
     const trialDaysLeft = useMemo(() => {
-        if (!company || company.plan !== 'free') return null;
+        if (!company || isSuperAdmin || company.plan !== 'free') return null;
         const createdDate = company.createdAt ? parseISO(company.createdAt) : new Date();
         const daysPassed = differenceInDays(new Date(), createdDate);
         return Math.max(0, PRICING.TRIAL_DAYS - daysPassed);
-    }, [company]);
+    }, [company, isSuperAdmin]);
 
     if (trialDaysLeft === null) return null;
 
@@ -417,7 +417,7 @@ function AuthenticatedLayout({ children, userProfile }: { children: React.ReactN
           </div>
           
           <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
-            <TrialStatus company={company} />
+            <TrialStatus company={company} isSuperAdmin={isSuperAdmin} />
 
             <div className="hidden xl:flex flex-col items-end px-4 py-2 bg-muted/30 rounded-xl border border-border/50 font-mono text-muted-foreground shadow-inner">
                 <div className="flex items-center gap-2">
@@ -508,95 +508,4 @@ function AuthenticatedLayout({ children, userProfile }: { children: React.ReactN
       </SidebarInset>
     </SidebarProvider>
   );
-}
-
-export function AuthGuard({ children }: { children: React.ReactNode }) {
-  const { user, isUserLoading } = useUser();
-  const { tenant, isLoading: isSaaSLoading } = useSaaS();
-  const router = useRouter();
-  const pathname = usePathname();
-  const firestore = useFirestore();
-
-  const isAuthPath = AUTH_PATHS.includes(pathname);
-  const isPublicPath = PUBLIC_ROOT_PATHS.includes(pathname) || PUBLIC_PREFIXES.some(prefix => pathname.startsWith(prefix));
-
-  const userProfileRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
-  const { data: userProfile, isLoading: isProfileLoading } = useDoc<AppUser>(userProfileRef);
-
-  const companyRef = useMemoFirebase(() => 
-    userProfile?.tenantId ? doc(firestore, 'companies', userProfile.tenantId) : null,
-    [firestore, userProfile?.tenantId]
-  );
-  const { data: company } = useDoc<Company>(companyRef);
-
-  useEffect(() => {
-    if (!isUserLoading) {
-      if (!user && !isPublicPath) {
-        router.push('/login');
-      } else if (user && isAuthPath) {
-        router.push('/');
-      }
-    }
-  }, [user, isUserLoading, userProfile, router, pathname, isPublicPath, isAuthPath]);
-
-  if (user && (isProfileLoading || isSaaSLoading)) {
-      const isMaster = userProfile?.role === 'super_admin';
-      return (
-        <BrandedLoader 
-            title={isMaster ? "Business Hub" : (tenant?.name || "Business Hub")} 
-        />
-      );
-  }
-
-  if (isUserLoading) {
-    return <BrandedLoader />;
-  }
-
-  if (user) {
-    if (userProfile?.status === 'suspended') {
-        return (
-            <div className="flex h-screen w-full flex-col items-center justify-center p-8 text-center space-y-6 bg-background">
-                <div className="bg-destructive/10 p-6 rounded-full">
-                    <Lock className="h-16 w-16 text-destructive" />
-                </div>
-                <div className="max-w-md space-y-2">
-                    <h1 className="text-3xl font-black uppercase tracking-tighter">Shop Access Denied</h1>
-                    <p className="text-muted-foreground">
-                        Your account is currently locked.
-                    </p>
-                </div>
-                <Button onClick={() => window.location.reload()} variant="outline" className="font-bold">Retry Sync</Button>
-            </div>
-        );
-    }
-
-    if (company && company.status === 'pending' && userProfile?.role !== 'super_admin') {
-        return (
-            <div className="flex h-screen w-full flex-col items-center justify-center p-8 text-center space-y-8 bg-background">
-                <div className="bg-primary/5 p-8 rounded-[3rem] shadow-inner border-2 border-dashed relative">
-                    <div className="bg-primary p-4 rounded-3xl w-fit mx-auto mb-6 shadow-xl">
-                        <Clock className="h-10 w-10 text-white animate-pulse" />
-                    </div>
-                    <h1 className="text-3xl font-black uppercase tracking-tighter">Installation Pending</h1>
-                    <p className="text-muted-foreground max-w-sm mx-auto mt-4 font-medium">
-                        Our engineering team is currently setting up your workspace: <span className="text-primary font-black">{company.name}</span>.
-                    </p>
-                    <div className="mt-8 p-4 bg-white rounded-2xl border flex items-center gap-4 text-left">
-                        <ShieldAlert className="h-5 w-5 text-primary" />
-                        <p className="text-[10px] font-black uppercase tracking-widest opacity-60">Status: Awaiting Node Verification</p>
-                    </div>
-                </div>
-                <Button onClick={() => window.location.reload()} variant="outline" className="h-12 px-10 font-bold uppercase text-xs tracking-widest rounded-xl">Check Installation Status</Button>
-            </div>
-        );
-    }
-
-    return <AuthenticatedLayout userProfile={userProfile || null}>{children}</AuthenticatedLayout>;
-  }
-
-  if (isPublicPath) {
-    return <>{children}</>;
-  }
-
-  return null;
 }

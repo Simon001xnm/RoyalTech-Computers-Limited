@@ -194,26 +194,98 @@ export function PosClient() {
         const typeCount = rawDocuments?.filter(d => d.type === effectiveDocType).length || 0;
         const seq = typeCount + 1;
         const docTitle = `${effectiveDocType} #${String(seq).padStart(3, '0')}`;
-        const baseData = { tenantId: tenant.id, date: timestamp, customerId: selectedCustomer.id, customerName: selectedCustomer.name, invoiceNumber: docTitle, items: cart.map(item => ({...item, type: 'asset'})), subtotal, vatAmount, discount, total, amountPaid, balance: remainingBalance, previousBalance: customerBalance, payments, applyVat, status: saleStatus, paymentMethod: payments.length > 1 ? 'Split' : (payments[0]?.method || 'Cash'), createdAt: timestamp, createdBy: { uid: user.uid, name: user.displayName || 'User' } };
+        
+        const documentData = { 
+            tenantId: tenant.id, 
+            type: effectiveDocType as any, 
+            title: docTitle, 
+            generatedDate: timestamp, 
+            relatedTo: selectedCustomer.name,
+            data: { 
+                items: cart.map(item => ({...item, type: 'asset'})), 
+                subtotal, 
+                vat: vatAmount, 
+                discount, 
+                total, 
+                amountPaid, 
+                balance: remainingBalance, 
+                previousBalance: customerBalance, 
+                payments, 
+                applyVat, 
+                invoiceNumber: docTitle, 
+                customer: selectedCustomer,
+                paymentMethod: payments.length > 1 ? 'Split' : (payments[0]?.method || 'Cash'),
+                workspace: workspaceProfile ? { 
+                    name: workspaceProfile.name || '', 
+                    address: workspaceProfile.address || '', 
+                    phone: workspaceProfile.phone || '', 
+                    email: workspaceProfile.email || '', 
+                    logoUrl: workspaceProfile.logoUrl || null 
+                } : null 
+            },
+            createdAt: timestamp, 
+            createdBy: { uid: user.uid, name: user.displayName || 'User' } 
+        };
+
         const docRef = doc(collection(firestore, 'documents'));
         batch.set(docRef, documentData);
+
         if (actionType === 'Receipt' || actionType === 'Invoice') {
             const saleRef = doc(collection(firestore, 'sales_transactions'));
-            batch.set(saleRef, { ...baseData, documentId: docRef.id });
+            batch.set(saleRef, { 
+                tenantId: tenant.id, 
+                date: timestamp, 
+                customerId: selectedCustomer.id, 
+                customerName: selectedCustomer.name, 
+                invoiceNumber: docTitle, 
+                items: cart.map(i => ({ ...i, productId: i.productId, type: 'asset' })), 
+                subtotal, 
+                vatAmount, 
+                total, 
+                amountPaid, 
+                balance: remainingBalance, 
+                status: saleStatus, 
+                paymentMethod: payments.length > 1 ? 'Split' : (payments[0]?.method || 'Cash'), 
+                documentId: docRef.id, 
+                createdAt: timestamp, 
+                createdBy: { uid: user.uid, name: user.displayName || 'User' } 
+            });
+
             for (const p of payments) {
               const payRef = doc(collection(firestore, 'payments'));
-              batch.set(payRef, { tenantId: tenant.id, customerId: selectedCustomer.id, customerName: selectedCustomer.name, amount: p.amount, method: p.method, type: 'Payment', reference: p.reference || docTitle, date: timestamp, saleId: saleRef.id, documentId: docRef.id, createdAt: timestamp, createdBy: { uid: user.uid, name: user.displayName || 'User' } });
+              batch.set(payRef, { 
+                  tenantId: tenant.id, 
+                  customerId: selectedCustomer.id, 
+                  customerName: selectedCustomer.name, 
+                  amount: p.amount, 
+                  method: p.method, 
+                  type: 'Payment', 
+                  reference: p.reference || docTitle, 
+                  date: timestamp, 
+                  saleId: saleRef.id, 
+                  documentId: docRef.id, 
+                  createdAt: timestamp, 
+                  createdBy: { uid: user.uid, name: user.displayName || 'User' } 
+              });
             }
+
             for (const item of cart) {
                 const productRef = doc(firestore, 'assets', item.productId);
                 const product = products?.find(p => p.id === item.productId);
-                if (product) batch.update(productRef, { quantity: (product.quantity || 0) - item.quantity, updatedAt: timestamp });
+                if (product) batch.update(productRef, { 
+                    quantity: (product.quantity || 0) - item.quantity, 
+                    updatedAt: timestamp 
+                });
             }
         }
         await batch.commit();
         setIsSuccessOpen(true); setCart([]); setPayments([]); setSelectedCustomer(null); setDiscount(0); setApplyVat(false);
         toast({ title: `Transaction Processed` });
-    } catch (e: any) { toast({ variant: 'destructive', title: `Save Failed` }); } finally { setIsProcessing(false); }
+    } catch (e: any) { 
+        toast({ variant: 'destructive', title: `Save Failed` }); 
+    } finally { 
+        setIsProcessing(false); 
+    }
   };
 
   return (
@@ -300,7 +372,7 @@ export function PosClient() {
                         <div className="space-y-2 max-h-[180px] overflow-y-auto no-scrollbar">{payments.map((p, idx) => (<div key={idx} className="flex justify-between items-center p-3.5 bg-card rounded-xl border border-black/5 shadow-sm group hover:ring-2 hover:ring-primary/5 transition-all"><div className="flex flex-col"><span className="text-xs font-bold">{p.method}</span>{p.reference && <span className="text-[10px] opacity-40 font-mono uppercase truncate max-w-[120px]">{p.reference}</span>}</div><div className="flex items-center gap-3"><span className="text-sm font-bold text-primary">KES {p.amount.toLocaleString()}</span><button onClick={() => setPayments(payments.filter((_, i) => i !== idx))}><Trash2 className="h-4 w-4 text-destructive/30 hover:text-destructive transition-colors" /></button></div></div>))}</div>
                     </div>
                     <div className="pt-6 mt-auto border-t border-black/5 space-y-3">
-                        <div className="flex justify-between items-center p-4 bg-black text-white rounded-2xl shadow-lg"><div><p className="text-[9px] font-bold uppercase opacity-40 mb-1 tracking-wide">Balance Due</p><p className={cn("text-xl font-bold tabular-nums", remainingBalance > 0 ? "text-red-400" : "text-green-400")}>KES {remainingBalance.toLocaleString()}</p></div><Badge className={cn("text-[10px] font-bold h-6 border-none px-3", remainingBalance <= 0 ? "bg-green-500" : "bg-red-600")}>{remainingBalance <= 0 ? 'Settled' : 'Credit'}</Badge></div>
+                        <div className="flex justify-between items-center p-4 bg-black text-white rounded-2xl shadow-lg"><div><p className="text-[9px] font-bold uppercase opacity-40 mb-1 tracking-wide">Balance Due</p><p className={cn("text-xl font-bold tabular-nums", remainingBalance > 0 ? "text-red-400" : "text-green-400")}>KES {remainingBalance.toLocaleString()}</p></div><Badge className={cn("text-[10px] font-bold h-6 border-none px-3", remainingBalance <= 0 ? "bg-green-50" : "bg-red-600")}>{remainingBalance <= 0 ? 'Settled' : 'Credit'}</Badge></div>
                         <Button onClick={() => handleProcessPOSAction('Receipt')} className="w-full h-16 text-base font-bold shadow-xl rounded-2xl active:scale-95 transition-all" disabled={isProcessing || cart.length === 0}>Finalize Transaction</Button>
                         <div className="grid grid-cols-2 gap-3"><Button variant="outline" onClick={() => handleProcessPOSAction('Invoice')} disabled={isProcessing || cart.length === 0} className="h-11 font-semibold text-xs border-2 rounded-xl active:scale-95">Invoice</Button><Button variant="outline" onClick={() => handleProcessPOSAction('Quotation')} disabled={isProcessing || cart.length === 0} className="h-11 font-semibold text-xs border-2 rounded-xl active:scale-95">Quotation</Button></div>
                     </div>

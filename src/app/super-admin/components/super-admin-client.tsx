@@ -20,7 +20,7 @@ import {
     Building,
     TrendingUp,
     DollarSign,
-    AlertCircle,
+    CircleAlert,
     LayoutDashboard,
     CreditCard,
     Headset,
@@ -34,7 +34,7 @@ import {
     Check,
     User as UserIcon,
     CircleCheck,
-    XCircle,
+    CircleX,
     Smartphone
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
@@ -110,7 +110,6 @@ export function SuperAdminClient() {
     try {
         await updateDoc(doc(firestore, 'companies', id), {
             status: 'active',
-            // Still on 'free' plan until payment is verified
             plan: 'free',
             updatedAt: new Date().toISOString()
         });
@@ -122,7 +121,6 @@ export function SuperAdminClient() {
     try {
         await updateDoc(doc(firestore, 'companies', id), {
             status: 'active',
-            // ONLY moving away from 'free' plan removes the navbar timer and payment buttons
             plan: 'basic',
             updatedAt: new Date().toISOString()
         });
@@ -189,7 +187,7 @@ export function SuperAdminClient() {
                                     </div>
                                     <div className="flex gap-2">
                                         <Button size="icon" variant="ghost" className="h-8 w-8 text-green-500 hover:bg-green-500/10" onClick={() => handleApproveNode(node.id, node.name)}><CircleCheck className="h-5 w-5" /></Button>
-                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-red-500 hover:bg-red-500/10" onClick={() => handleRejectNode(node.id)}><XCircle className="h-5 w-5" /></Button>
+                                        <Button size="icon" variant="ghost" className="h-8 w-8 text-red-500 hover:bg-red-500/10" onClick={() => handleRejectNode(node.id)}><CircleX className="h-5 w-5" /></Button>
                                     </div>
                                 </div>
                             ))}

@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -15,14 +14,13 @@ import {
     Zap, 
     Loader2, 
     Smartphone, 
-    CreditCard, 
-    CheckCircle2, 
+    CircleCheckBig, 
     Lock, 
     ExternalLink, 
     Copy, 
     ArrowLeft,
-    AlertTriangle,
-    CreditCard as CardIcon
+    TriangleAlert,
+    CreditCard
 } from 'lucide-react';
 import { PRICING } from '@/lib/constants';
 import { useToast } from '@/hooks/use-toast';
@@ -89,7 +87,7 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o && allowClose) onClose(); }}>
-      <DialogContent className="sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2rem] no-print">
+      <DialogContent className="sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2rem] no-print" onPointerDownOutside={(e) => !allowClose && e.preventDefault()} onEscapeKeyDown={(e) => !allowClose && e.preventDefault()}>
         <div className="bg-destructive/10 p-8 text-center border-b border-destructive/20 relative overflow-hidden">
              <div className="absolute top-0 right-0 opacity-5 -mr-10 -mt-10">
                  <ShieldAlert className="h-40 w-40 text-destructive" />
@@ -156,7 +154,7 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
                             </div>
 
                             <div className="p-6 bg-red-50 border-2 border-dashed border-red-200 rounded-[2rem] text-center">
-                                <AlertTriangle className="h-6 w-6 text-red-600 mx-auto mb-2" />
+                                <TriangleAlert className="h-6 w-6 text-red-600 mx-auto mb-2" />
                                 <p className="text-[14px] font-black uppercase text-red-700 leading-tight">
                                     WE DO NOT ACCEPT CHEQUE
                                 </p>
@@ -180,7 +178,7 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
                                         onClick={() => setMethod('paypal')}
                                         className={cn("h-14 rounded-2xl border-2 flex flex-col gap-1", paymentMethod === 'paypal' ? "border-blue-600 bg-blue-50" : "")}
                                     >
-                                        <CardIcon className="h-4 w-4" />
+                                        <CreditCard className="h-4 w-4" />
                                         <span className="text-[9px] font-black uppercase">PayPal Hub</span>
                                     </Button>
                                 </div>
@@ -194,7 +192,7 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
                                             <p className="text-xs font-bold uppercase">Lipa Na M-Pesa (Till)</p>
                                             <p className="text-3xl font-black tracking-tighter text-green-700">{PRICING.TILL_NUMBER}</p>
                                         </div>
-                                        <p className="text-[10px] font-bold text-muted-foreground pt-2">Pay KES {selectedPlan.price.toLocaleString()} then click verify below.</p>
+                                        <p className="text-[10px] font-bold text-muted-foreground pt-2">Pay KES {selectedPlan.price.toLocaleString()} then share your Audit Token with support.</p>
                                     </div>
                                 ) : (
                                     <div className="space-y-4 text-center">
@@ -202,12 +200,13 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
                                          <Button asChild className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-black uppercase text-[10px] tracking-widest rounded-xl">
                                              <a href={PRICING.PAYPAL_LINK} target="_blank">Open PayPal Node <ExternalLink className="ml-2 h-3 w-3" /></a>
                                          </Button>
+                                         <p className="text-[9px] font-bold text-muted-foreground">After PayPal settlement, share your Audit Token.</p>
                                     </div>
                                 )}
                             </div>
 
                             <Button onClick={handleNotifyAdmin} disabled={isProcessing} className="w-full h-14 font-black uppercase tracking-widest shadow-xl rounded-2xl transition-all active:scale-95">
-                                {isProcessing ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <CheckCircle2 className="h-5 w-5 mr-2" />}
+                                {isProcessing ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <CircleCheckBig className="h-5 w-5 mr-2" />}
                                 Verify Settlement
                             </Button>
                         </div>

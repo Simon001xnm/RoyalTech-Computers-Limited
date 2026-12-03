@@ -7,7 +7,7 @@ import {
     Bell, 
     BellRing, 
     Info, 
-    AlertTriangle, 
+    TriangleAlert, 
     ShieldCheck, 
     MailOpen, 
     Trash2,
@@ -127,7 +127,7 @@ export function NotificationCenter() {
 
   const getPriorityIcon = (priority: string) => {
     switch (priority) {
-        case 'alert': return <AlertTriangle className="h-4 w-4 text-red-600" />;
+        case 'alert': return <TriangleAlert className="h-4 w-4 text-red-600" />;
         case 'important': return <ShieldCheck className="h-4 w-4 text-primary" />;
         default: return <Info className="h-4 w-4 text-blue-600" />;
     }

@@ -9,7 +9,7 @@ import { useSaaS } from '@/components/saas/saas-provider';
 import { 
     TrendingUp, 
     DollarSign, 
-    AlertTriangle, 
+    TriangleAlert, 
     Activity,
     ShieldCheck,
     Loader2,
@@ -172,7 +172,7 @@ export function AdminClient() {
           <SummaryCard 
             title="Total Debt Exposure" 
             value={formatKes(stats.debt)} 
-            icon={AlertTriangle} 
+            icon={TriangleAlert} 
             description="Unpaid credit history" 
             className="border-l-4 border-l-red-500"
           />

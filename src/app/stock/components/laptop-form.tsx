@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { CalendarIcon, DollarSign, CheckCircle2, Scale, RefreshCw, Barcode } from "lucide-react";
+import { CalendarIcon, DollarSign, CircleCheckBig, Scale, RefreshCw, Barcode } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { format } from "date-fns";
@@ -398,7 +398,7 @@ export function LaptopForm({ laptop, onSubmit, onCancel, isLoading }: InventoryF
             Cancel
           </Button>
           <Button type="submit" disabled={isLoading} className="h-12 px-12 font-black uppercase tracking-widest shadow-xl">
-            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4 mr-2" />}
+            {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <CircleCheckBig className="h-4 w-4 mr-2" />}
             {laptop ? "Sync Changes" : "Commit to Inventory"}
           </Button>
         </div>

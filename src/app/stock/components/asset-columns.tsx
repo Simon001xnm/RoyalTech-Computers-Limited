@@ -1,10 +1,9 @@
-
 "use client";
 
 import type { Product } from "@/types";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, Edit, Trash2, History, Package, AlertCircle } from "lucide-react";
+import { MoreHorizontal, Edit, Trash2, History, Package, CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface AssetColumnActions {
@@ -50,7 +49,7 @@ export const getAssetColumns = (actions: AssetColumnActions) => [
                 <span className={cn("text-sm font-black", isLow ? "text-red-600" : "text-foreground")}>
                     {p.currentStock} {p.unit}
                 </span>
-                {isLow && <AlertCircle className="h-3 w-3 text-red-500 animate-pulse" />}
+                {isLow && <CircleAlert className="h-3 w-3 text-red-500 animate-pulse" />}
             </div>
         </div>
       );
