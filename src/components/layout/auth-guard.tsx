@@ -1,29 +1,25 @@
 'use client';
 
-import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
-import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useState, useMemo, useRef } from 'react';
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useRouter, usePathname } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarHeader, SidebarContent, SidebarFooter, SidebarTrigger } from '@/components/ui/sidebar';
 import { SidebarNav } from '@/components/layout/sidebar-nav';
 import { APP_NAME, PRICING } from '@/lib/constants';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { LogOut, User as UserIcon, Loader2, Lock, Building2, Search, Sun, Moon, Clock, Filter, Wallet, Zap, RefreshCw, Settings, Wifi, WifiOff, Barcode, TriangleAlert, CreditCard } from 'lucide-react';
+import { LogOut, Building2, Sun, Moon, Wifi, WifiOff, Barcode, Shield, CreditCard, Zap, TriangleAlert, Settings, Lock } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { doc, collection, query, where } from 'firebase/firestore';
+import { doc, updateDoc } from 'firebase/firestore';
 import type { User as AppUser, Company } from '@/types';
 import { logger } from '@/lib/logger';
 import { NotificationCenter } from '@/components/layout/notification-center';
-import { Separator } from '@/components/ui/separator';
 import { Input } from '../ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
 import { format, differenceInDays, parseISO } from 'date-fns';
 import { useSaaS } from '@/components/saas/saas-provider';
 import { Badge } from '../ui/badge';
-import { ModuleTutorial } from './module-tutorial';
-import { useToast } from '@/hooks/use-toast';
 import { SubscriptionPaymentModal } from '@/components/saas/subscription-payment-modal';
 
 const AUTH_PATHS = ['/login', '/signup'];
@@ -147,12 +143,7 @@ function BrandedLoader({ title }: { title?: string }) {
 function AuthenticatedLayout({ children, userProfile, company }: { children: React.ReactNode, userProfile: AppUser | null, company: Company | null | undefined }) {
     const { user } = useUser();
     const auth = useAuth();
-    const router = useRouter();
-    const pathname = usePathname();
-    const searchParams = useSearchParams();
-    const { toast } = useToast();
     const [isDark, setIsDark] = useState(false);
-    const [dateTime, setDateTime] = useState({ time: "--:--:--", date: "..." });
     const [barcodeBuffer, setBarcodeBuffer] = useState("");
     const [isLockForced, setIsLockForced] = useState(false);
 
@@ -168,20 +159,9 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
         }
     }, []);
 
-    useEffect(() => {
-        const updateTime = () => {
-            const now = new Date();
-            setDateTime({ time: format(now, "hh:mm:ss a"), date: format(now, "EEEE, dd MMM yyyy") });
-        };
-        updateTime();
-        const interval = setInterval(updateTime, 1000);
-        return () => clearInterval(interval);
-    }, []);
-
     const handleGlobalInteraction = (e: React.MouseEvent) => {
         if (!isSaaSBlocked) return;
 
-        // ALLOW Profile Menu trigger and Logout button ONLY
         const target = e.target as HTMLElement;
         const isLogoutButton = target.closest('[data-logout-btn]');
         const isProfileTrigger = target.closest('[data-profile-trigger]');
@@ -192,7 +172,6 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
             return;
         }
 
-        // BLOCK EVERYTHING ELSE
         e.preventDefault();
         e.stopPropagation();
         setIsLockForced(true);
@@ -321,6 +300,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     const { user, isUserLoading } = useUser();
     const firestore = useFirestore();
     const pathname = usePathname();
+    const router = useRouter();
 
     const userProfileRef = useMemoFirebase(() => 
         user ? doc(firestore, 'users', user.uid) : null, 
@@ -334,7 +314,14 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     );
     const { data: company, isLoading: isCompanyLoading } = useDoc<Company>(companyRef);
 
-    const isPublic = AUTH_PATHS.includes(pathname) || PUBLIC_PREFIXES.some(prefix => pathname.startsWith(prefix));
+    const isPublic = pathname === '/' || AUTH_PATHS.includes(pathname) || PUBLIC_PREFIXES.some(prefix => pathname.startsWith(prefix));
+
+    // Nanosecond Redirection Logic: Redirect immediately if logged out on a protected page
+    useEffect(() => {
+        if (!isUserLoading && !user && !isPublic) {
+            router.replace('/');
+        }
+    }, [user, isUserLoading, isPublic, router]);
 
     if (isUserLoading || isProfileLoading || (user && isCompanyLoading)) {
         if (isPublic) return <>{children}</>;
@@ -343,7 +330,8 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
 
     if (!user) {
         if (isPublic) return <>{children}</>;
-        return <BrandedLoader title="Redirecting..." />; 
+        // Return null to avoid flickering while useEffect triggers the redirect
+        return null; 
     }
 
     return (

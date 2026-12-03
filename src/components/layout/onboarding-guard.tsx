@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -51,7 +50,7 @@ export function OnboardingGuard({ children }: { children: React.ReactNode }) {
     adminPosition: 'Owner',
   });
 
-  const isPublic = PUBLIC_PATHS.includes(pathname) || PUBLIC_PREFIXES.some(prefix => pathname.startsWith(prefix));
+  const isPublic = pathname === '/' || PUBLIC_PATHS.includes(pathname) || PUBLIC_PREFIXES.some(prefix => pathname.startsWith(prefix));
 
   useEffect(() => {
     if (!isProfileLoading && userProfile && !userProfile.tenantId) {
