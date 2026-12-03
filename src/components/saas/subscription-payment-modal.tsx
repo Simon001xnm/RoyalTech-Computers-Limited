@@ -10,7 +10,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { 
     ShieldAlert, 
-    Zap, 
     Lock, 
     LogOut,
     TrendingUp,
@@ -30,14 +29,15 @@ interface SubscriptionPaymentModalProps {
 /**
  * @fileOverview Universal Access Locking Form
  * Simple fonts, non-bypassable, Logout & Redirect protocol.
- * Removed "node" and simplified English per user request.
  */
 export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose = false }: SubscriptionPaymentModalProps) {
   const auth = useAuth();
 
   const handleAction = (planId: string) => {
+    // SECURITY: Immediate logout to ensure the user cannot stay in the system
+    // while navigating the payment steps on the public landing page.
     auth?.signOut().then(() => {
-        window.location.href = `/?plan=${planId}#pricing`;
+        window.location.href = `/?plan=${planId}&showGuide=true#pricing`;
     });
   };
 
@@ -117,7 +117,7 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
 
         <div className="p-4 bg-muted/30 border-t text-center">
             <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest opacity-40">
-                Connected Shop Security &bull; Engineered by Simon Styles
+                Connected Shop Security &bull; Powered by Business Hub
             </p>
         </div>
       </DialogContent>

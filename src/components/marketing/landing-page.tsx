@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -18,16 +18,26 @@ import {
     BookOpen,
     Rocket,
     TriangleAlert,
-    CheckCircle
+    CheckCircle,
+    Mail,
+    MessageCircle
 } from 'lucide-react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import placeholderImages from '@/app/lib/placeholder-images.json';
 import { PRICING } from '@/lib/constants';
+import { useSearchParams } from 'next/navigation';
 
 export function LandingPage() {
+  const searchParams = useSearchParams();
   const [showPaymentGuide, setShowPaymentGuide] = useState(false);
+
+  useEffect(() => {
+      if (searchParams.get('showGuide') === 'true') {
+          setShowPaymentGuide(true);
+      }
+  }, [searchParams]);
 
   const animations = {
     fadeIn: { 
@@ -178,54 +188,75 @@ export function LandingPage() {
                         initial={{ opacity: 0, scale: 0.95 }}
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.95 }}
-                        className={cn(floatingGlass, "max-w-3xl mx-auto p-12 space-y-10")}
+                        className={cn(floatingGlass, "max-w-4xl mx-auto p-8 sm:p-16 space-y-12 shadow-[0_40px_100px_rgba(0,0,0,0.4)]")}
                     >
                         <div className="text-center space-y-4">
-                            <div className="bg-green-500/10 p-4 rounded-full w-fit mx-auto mb-4">
-                                <Smartphone className="h-10 w-10 text-green-600" />
+                            <div className="bg-green-500/10 p-5 rounded-full w-fit mx-auto mb-4 ring-8 ring-green-500/5">
+                                <Smartphone className="h-12 w-12 text-green-600" />
                             </div>
-                            <h2 className="text-3xl font-black uppercase tracking-tighter">How to Settle Subscription</h2>
-                            <p className="text-muted-foreground text-sm font-medium">Follow these steps to activate your shop account instantly.</p>
+                            <h2 className="text-3xl sm:text-4xl font-black uppercase tracking-tighter">Settlement Instructions</h2>
+                            <p className="text-muted-foreground text-sm font-medium">Follow these steps to activate your account instantly.</p>
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6">
-                            <div className="space-y-6">
-                                <div className="space-y-2">
-                                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Step 1: Mobile Payment</p>
-                                    <div className="p-6 bg-white/5 border-2 border-black/5 rounded-3xl space-y-4 shadow-inner">
-                                        <div className="space-y-1">
-                                            <p className="text-xs font-bold uppercase opacity-40">M-Pesa Buy Goods</p>
-                                            <p className="text-4xl font-black tracking-tighter text-green-600">{PRICING.TILL_NUMBER}</p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                            <div className="space-y-8">
+                                <div className="space-y-4">
+                                    <div className="flex items-center gap-3">
+                                        <div className="bg-primary text-white w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black">1</div>
+                                        <p className="text-[11px] font-black uppercase tracking-widest opacity-40 text-foreground">Mobile Payment</p>
+                                    </div>
+                                    <div className="p-8 bg-white/5 border-2 border-black/10 rounded-[2rem] space-y-6 shadow-inner relative overflow-hidden">
+                                        <div className="absolute top-0 right-0 p-4 opacity-5"><Smartphone className="h-20 w-20" /></div>
+                                        <div className="space-y-1 relative z-10">
+                                            <p className="text-xs font-bold uppercase opacity-60">M-Pesa Buy Goods</p>
+                                            <p className="text-5xl font-black tracking-tighter text-green-600">8560576</p>
                                         </div>
-                                        <div className="pt-4 border-t border-black/5">
-                                            <p className="text-[10px] font-bold text-muted-foreground leading-relaxed">
-                                                Enter the amount for your selected plan and complete the transaction on your phone.
+                                        <div className="pt-4 border-t border-black/10">
+                                            <p className="text-[11px] font-bold text-muted-foreground leading-relaxed uppercase">
+                                                Enter the amount for your plan. Keep the M-Pesa confirmation message.
                                             </p>
                                         </div>
                                     </div>
                                 </div>
 
-                                <div className="p-6 bg-red-50 border-2 border-dashed border-red-200 rounded-3xl text-center">
+                                <div className="p-6 bg-red-50 border-2 border-dashed border-red-200 rounded-[2rem] text-center">
                                     <TriangleAlert className="h-6 w-6 text-red-600 mx-auto mb-2" />
-                                    <p className="text-xs font-black uppercase text-red-700">WE DON'T ACCEPT CHEQUE</p>
+                                    <p className="text-[10px] font-black uppercase text-red-700 tracking-tighter">WE DON'T ACCEPT CHEQUE SETTLEMENTS</p>
                                 </div>
                             </div>
 
-                            <div className="space-y-6">
-                                <div className="space-y-2">
-                                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Step 2: Activation</p>
-                                    <div className="p-6 bg-primary text-white rounded-3xl space-y-6 shadow-xl relative overflow-hidden">
-                                        <Rocket className="h-20 w-20 absolute -right-4 -bottom-4 opacity-10" />
-                                        <div className="space-y-2 relative z-10">
-                                            <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4" /><p className="text-xs font-bold uppercase">Share Payment Receipt</p></div>
-                                            <p className="text-[10px] opacity-70 leading-relaxed">Send your M-Pesa confirmation and shop name to our support line for instant account clearance.</p>
+                            <div className="space-y-8">
+                                <div className="space-y-4">
+                                    <div className="flex items-center gap-3">
+                                        <div className="bg-primary text-white w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black">2</div>
+                                        <p className="text-[11px] font-black uppercase tracking-widest opacity-40 text-foreground">Activation Support</p>
+                                    </div>
+                                    <div className="p-8 bg-primary text-white rounded-[2rem] space-y-8 shadow-2xl relative overflow-hidden ring-4 ring-primary/10">
+                                        <Rocket className="h-24 w-24 absolute -right-6 -bottom-6 opacity-10" />
+                                        <div className="space-y-3 relative z-10">
+                                            <p className="text-sm font-black uppercase tracking-tight">Share Your Confirmation</p>
+                                            <p className="text-[11px] opacity-80 leading-relaxed font-medium">
+                                                Share your M-Pesa message and Shop Name with our activation desk for instant clearance.
+                                            </p>
                                         </div>
-                                        <Button asChild variant="outline" className="w-full bg-white/10 border-white/20 hover:bg-white/20 text-white font-black uppercase text-[10px] rounded-xl h-12">
-                                            <Link href="https://wa.me/254758673616" target="_blank">Contact Support <ArrowRight className="ml-2 h-4 w-4" /></Link>
-                                        </Button>
+                                        
+                                        <div className="space-y-3 relative z-10 pt-4">
+                                            <Button asChild className="w-full h-12 bg-green-500 hover:bg-green-600 text-white font-black uppercase text-[10px] rounded-xl shadow-xl border-none">
+                                                <Link href="https://wa.me/254758673616" target="_blank">
+                                                    <MessageCircle className="mr-2 h-4 w-4 fill-white" /> WhatsApp Support
+                                                </Link>
+                                            </Button>
+                                            <Button asChild variant="outline" className="w-full h-12 bg-white/10 border-white/20 hover:bg-white/20 text-white font-black uppercase text-[10px] rounded-xl">
+                                                <Link href="mailto:info@simonstyles.co.ke">
+                                                    <Mail className="mr-2 h-4 w-4" /> Email Confirmation
+                                                </Link>
+                                            </Button>
+                                        </div>
                                     </div>
                                 </div>
-                                <Button variant="ghost" onClick={() => setShowPaymentGuide(false)} className="w-full font-bold uppercase text-[9px] tracking-widest">Back to Plans</Button>
+                                <Button variant="ghost" onClick={() => setShowPaymentGuide(false)} className="w-full font-black uppercase text-[10px] tracking-widest text-muted-foreground hover:text-primary">
+                                    Back to Plans
+                                </Button>
                             </div>
                         </div>
                     </motion.div>
