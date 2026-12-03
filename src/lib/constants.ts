@@ -31,10 +31,14 @@ export const MPESA_CONFIG = {
 
 // PRICING CONFIGURATION
 export const PRICING = {
-    ONE_TIME_SETUP: 25000,
-    ANNUAL_SUBSCRIPTION: 15000,
     TRIAL_DAYS: 7,
-    PAYPAL_LINK: "https://www.paypal.com/ncp/payment/NM6ABHACZT34S"
+    PAYPAL_LINK: "https://www.paypal.com/ncp/payment/NM6ABHACZT34S",
+    TILL_NUMBER: "8560576",
+    PLANS: [
+        { id: 'monthly', name: 'Monthly Node Access', price: 2500, duration: '1 Month' },
+        { id: 'quarterly', name: '3-Month Auto-Sync', price: 4500, duration: '3 Months' },
+        { id: 'annual', name: 'Annual Enterprise', price: 10000, duration: '12 Months' }
+    ]
 };
 
 export type BusinessCategory = 'retail' | 'tech' | 'service' | 'sacco' | 'hospitality' | 'barber' | 'other';

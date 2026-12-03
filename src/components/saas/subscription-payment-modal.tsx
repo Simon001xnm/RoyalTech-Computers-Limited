@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { 
     Dialog, 
     DialogContent, 
@@ -10,14 +10,23 @@ import {
     DialogDescription 
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { ShieldAlert, Zap, Loader2, Smartphone, CreditCard, CheckCircle2, Lock, ExternalLink } from 'lucide-react';
+import { 
+    ShieldAlert, 
+    Zap, 
+    Loader2, 
+    Smartphone, 
+    CreditCard, 
+    CheckCircle2, 
+    Lock, 
+    ExternalLink, 
+    Copy, 
+    ArrowLeft,
+    AlertTriangle,
+    CreditCard as CardIcon
+} from 'lucide-react';
 import { PRICING } from '@/lib/constants';
-import { initiateStkPush } from '@/app/pos/actions';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
 import { useFirestore } from '@/firebase';
 import { useSaaS } from '@/components/saas/saas-provider';
 import { doc, updateDoc } from 'firebase/firestore';
@@ -30,59 +39,57 @@ interface SubscriptionPaymentModalProps {
 }
 
 /**
- * @fileOverview Mandatory Subscription Payment Gateway
+ * @fileOverview Mandatory Subscription Payment Gateway with Token Generation
  */
 export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose = false }: SubscriptionPaymentModalProps) {
-  const [method, setMethod] = useState<'mpesa' | 'paypal'>('mpesa');
-  const [phone, setPhone] = useState('');
+  const [step, setStep] = useState<'picker' | 'payment'>('picker');
+  const [selectedPlan, setSelectedPlan] = useState<any>(null);
+  const [paymentMethod, setMethod] = useState<'mpesa' | 'paypal'>('mpesa');
   const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
   const { tenant } = useSaaS();
   const firestore = useFirestore();
 
-  const totalPayable = PRICING.ONE_TIME_SETUP + PRICING.ANNUAL_SUBSCRIPTION;
+  const auditToken = useMemo(() => {
+    if (!selectedPlan) return null;
+    const random = Math.random().toString(36).substring(2, 6).toUpperCase();
+    const ts = Date.now().toString().slice(-4);
+    return `NODE-${selectedPlan.id.substring(0, 3).toUpperCase()}-${random}-${ts}`;
+  }, [selectedPlan]);
 
-  const handleMpesaPay = async () => {
-    if (!phone || phone.length < 10) {
-        toast({ variant: 'destructive', title: "Valid Phone Required" });
-        return;
-    }
+  const handleSelectPlan = (plan: any) => {
+    setSelectedPlan(plan);
+    setStep('payment');
+  };
+
+  const handleNotifyAdmin = async () => {
+    if (!tenant?.id || !selectedPlan) return;
     setIsProcessing(true);
     try {
-        const res = await initiateStkPush(phone, totalPayable);
-        if (res.success) {
-            toast({ title: "Payment Initiated", description: "Please check your phone to enter M-Pesa PIN." });
-            // Set status to awaiting verification after STK push attempt
-            if (tenant?.id) {
-                await updateDoc(doc(firestore, 'companies', tenant.id), {
-                    status: 'awaiting_payment_verification',
-                    updatedAt: new Date().toISOString()
-                });
-            }
-            if (allowClose) onClose();
-        } else {
-            toast({ variant: 'destructive', title: "M-Pesa Failed", description: res.error });
-        }
+        await updateDoc(doc(firestore, 'companies', tenant.id), {
+            status: 'awaiting_payment_verification',
+            pendingAuditToken: auditToken,
+            pendingPlanId: selectedPlan.id,
+            updatedAt: new Date().toISOString()
+        });
+        toast({ title: "Token Synchronized", description: "Audit token saved. Please share it with support." });
+    } catch (e) {
+        toast({ variant: 'destructive', title: "Sync Failed" });
     } finally {
         setIsProcessing(false);
     }
   };
 
-  const handlePaypalPay = async () => {
-    window.open(PRICING.PAYPAL_LINK, '_blank');
-    if (tenant?.id) {
-        await updateDoc(doc(firestore, 'companies', tenant.id), {
-            status: 'awaiting_payment_verification',
-            updatedAt: new Date().toISOString()
-        });
-        toast({ title: "PayPal Gateway Opened", description: "Awaiting confirmation from admin." });
-        if (allowClose) onClose();
+  const copyToken = () => {
+    if (auditToken) {
+        navigator.clipboard.writeText(auditToken);
+        toast({ title: "Copied!", description: "Token copied to clipboard." });
     }
   };
 
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o && allowClose) onClose(); }}>
-      <DialogContent className="sm:max-w-xl p-0 overflow-hidden border-none shadow-2xl rounded-[2rem] no-print">
+      <DialogContent className="sm:max-w-2xl p-0 overflow-hidden border-none shadow-2xl rounded-[2rem] no-print">
         <div className="bg-destructive/10 p-8 text-center border-b border-destructive/20 relative overflow-hidden">
              <div className="absolute top-0 right-0 opacity-5 -mr-10 -mt-10">
                  <ShieldAlert className="h-40 w-40 text-destructive" />
@@ -91,98 +98,127 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
                 <Lock className="h-10 w-10 text-destructive" />
              </div>
              <DialogTitle className="text-3xl font-black uppercase tracking-tighter text-destructive">
-                {allowClose ? "Early Settlement" : "Trial Period Expired"}
+                {step === 'picker' ? "Activate Your Node" : "Settlement Protocol"}
              </DialogTitle>
              <DialogDescription className="font-bold text-[11px] uppercase tracking-[0.2em] mt-2 text-destructive/60">
                  Workspace Identity: {shopName}
              </DialogDescription>
         </div>
 
-        <div className="p-8 space-y-8">
-            <div className="space-y-4">
-                <div className="flex justify-between items-center p-4 bg-muted/30 rounded-2xl border">
-                    <div className="space-y-1">
-                        <p className="text-[10px] font-black uppercase text-muted-foreground">Engineering & Setup</p>
-                        <p className="font-bold text-sm uppercase">One-Time Deployment Fee</p>
+        <div className="p-8">
+            {step === 'picker' ? (
+                <div className="space-y-6">
+                    <div className="text-center space-y-2 mb-4">
+                        <p className="text-sm font-bold text-muted-foreground">Select a subscription plan to continue using your shop node.</p>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-primary/40">Audit Token will be generated upon selection</p>
                     </div>
-                    <p className="font-black text-lg">KES {PRICING.ONE_TIME_SETUP.toLocaleString()}</p>
-                </div>
-                <div className="flex justify-between items-center p-4 bg-muted/30 rounded-2xl border">
-                    <div className="space-y-1">
-                        <p className="text-[10px] font-black uppercase text-muted-foreground">Annual License</p>
-                        <p className="font-bold text-sm uppercase">Cloud Service & Updates</p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        {PRICING.PLANS.map((plan) => (
+                            <button 
+                                key={plan.id}
+                                onClick={() => handleSelectPlan(plan)}
+                                className="p-6 bg-white border-2 border-black/5 hover:border-primary hover:scale-105 transition-all rounded-3xl text-left group shadow-sm hover:shadow-xl"
+                            >
+                                <div className="bg-primary/5 p-2 rounded-lg w-fit mb-4 group-hover:bg-primary group-hover:text-white transition-colors">
+                                    <Zap className="h-4 w-4" />
+                                </div>
+                                <h3 className="font-black uppercase text-[10px] tracking-tight mb-1">{plan.name}</h3>
+                                <p className="text-2xl font-black tabular-nums">{plan.price.toLocaleString()}</p>
+                                <p className="text-[9px] font-bold text-muted-foreground uppercase mt-2">Valid for {plan.duration}</p>
+                            </button>
+                        ))}
                     </div>
-                    <p className="font-black text-lg">KES {PRICING.ANNUAL_SUBSCRIPTION.toLocaleString()}</p>
+                    <div className="pt-6 border-t text-center">
+                        <p className="text-xs font-black text-destructive uppercase tracking-widest">
+                            * System lock active until payment is verified.
+                        </p>
+                    </div>
                 </div>
-                <div className="pt-4 border-t-2 border-dashed flex justify-between items-end">
-                    <span className="text-xs font-black uppercase opacity-40">Total Settlement:</span>
-                    <span className="text-4xl font-black tracking-tighter text-primary">KES {totalPayable.toLocaleString()}</span>
-                </div>
-            </div>
-
-            <div className="space-y-4">
-                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Settlement Gateway</Label>
-                <div className="grid grid-cols-2 gap-4">
-                    <Button 
-                        variant="outline" 
-                        onClick={() => setMethod('mpesa')}
-                        className={cn(
-                            "h-16 rounded-2xl border-2 flex flex-col gap-1",
-                            method === 'mpesa' ? "border-green-600 bg-green-50" : ""
-                        )}
+            ) : (
+                <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-500">
+                    <button 
+                        onClick={() => setStep('picker')}
+                        className="flex items-center gap-2 text-[10px] font-black uppercase text-muted-foreground hover:text-primary transition-colors"
                     >
-                        <Smartphone className="h-5 w-5" />
-                        <span className="text-[10px] font-black uppercase">M-Pesa STK</span>
-                    </Button>
-                    <Button 
-                        variant="outline" 
-                        onClick={() => setMethod('paypal')}
-                        className={cn(
-                            "h-16 rounded-2xl border-2 flex flex-col gap-1",
-                            method === 'paypal' ? "border-blue-600 bg-blue-50" : ""
-                        )}
-                    >
-                        <CreditCard className="h-5 w-5" />
-                        <span className="text-[10px] font-black uppercase">PayPal / Card</span>
-                    </Button>
-                </div>
+                        <ArrowLeft className="h-3 w-3" /> Change Plan
+                    </button>
 
-                <div className="pt-4 animate-in fade-in slide-in-from-top-4">
-                    {method === 'mpesa' ? (
-                        <div className="space-y-4">
-                            <div className="space-y-2">
-                                <Label className="text-[10px] font-black uppercase">M-Pesa Phone Number</Label>
-                                <Input 
-                                    value={phone} 
-                                    onChange={e => setPhone(e.target.value)} 
-                                    placeholder="07XXXXXXXX" 
-                                    className="h-14 text-2xl font-black bg-muted/20 border-none rounded-2xl text-center"
-                                />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-6">
+                            <div className="p-6 bg-primary text-white rounded-[2rem] shadow-xl relative overflow-hidden">
+                                <div className="absolute top-0 right-0 p-4 opacity-10"><Zap className="h-20 w-20" /></div>
+                                <p className="text-[9px] font-black uppercase tracking-widest opacity-60 mb-1">Your Audit Token</p>
+                                <div className="flex items-center justify-between gap-4">
+                                    <code className="text-lg font-black tracking-widest font-mono">{auditToken}</code>
+                                    <Button variant="ghost" size="icon" onClick={copyToken} className="h-8 w-8 hover:bg-white/20"><Copy className="h-4 w-4" /></Button>
+                                </div>
+                                <p className="text-[8px] font-bold mt-4 uppercase tracking-tighter opacity-60">Plan: {selectedPlan.name} (KES {selectedPlan.price.toLocaleString()})</p>
                             </div>
-                            <Button onClick={handleMpesaPay} disabled={isProcessing} className="w-full h-16 text-lg font-black uppercase tracking-widest bg-green-600 hover:bg-green-700 text-white rounded-2xl shadow-xl">
-                                {isProcessing ? <Loader2 className="mr-2 h-6 w-6 animate-spin" /> : <Smartphone className="mr-2 h-6 w-6" />}
-                                Pay via STK Push
+
+                            <div className="p-6 bg-red-50 border-2 border-dashed border-red-200 rounded-[2rem] text-center">
+                                <AlertTriangle className="h-6 w-6 text-red-600 mx-auto mb-2" />
+                                <p className="text-[14px] font-black uppercase text-red-700 leading-tight">
+                                    WE DO NOT ACCEPT CHEQUE
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="space-y-6">
+                            <div className="space-y-4">
+                                <Label className="text-[10px] font-black uppercase tracking-widest opacity-60">Settlement Gateway</Label>
+                                <div className="grid grid-cols-2 gap-3">
+                                    <Button 
+                                        variant="outline" 
+                                        onClick={() => setMethod('mpesa')}
+                                        className={cn("h-14 rounded-2xl border-2 flex flex-col gap-1", paymentMethod === 'mpesa' ? "border-green-600 bg-green-50" : "")}
+                                    >
+                                        <Smartphone className="h-4 w-4" />
+                                        <span className="text-[9px] font-black uppercase">M-Pesa Till</span>
+                                    </Button>
+                                    <Button 
+                                        variant="outline" 
+                                        onClick={() => setMethod('paypal')}
+                                        className={cn("h-14 rounded-2xl border-2 flex flex-col gap-1", paymentMethod === 'paypal' ? "border-blue-600 bg-blue-50" : "")}
+                                    >
+                                        <CardIcon className="h-4 w-4" />
+                                        <span className="text-[9px] font-black uppercase">PayPal Hub</span>
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <div className="bg-muted/50 p-6 rounded-[2rem] border-2 space-y-4">
+                                {paymentMethod === 'mpesa' ? (
+                                    <div className="space-y-3 text-center">
+                                        <p className="text-[10px] font-black uppercase opacity-40">Payment Instructions</p>
+                                        <div className="space-y-1">
+                                            <p className="text-xs font-bold uppercase">Lipa Na M-Pesa (Till)</p>
+                                            <p className="text-3xl font-black tracking-tighter text-green-700">{PRICING.TILL_NUMBER}</p>
+                                        </div>
+                                        <p className="text-[10px] font-bold text-muted-foreground pt-2">Pay KES {selectedPlan.price.toLocaleString()} then click verify below.</p>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-4 text-center">
+                                         <p className="text-[10px] font-black uppercase opacity-40">International Gateway</p>
+                                         <Button asChild className="w-full h-12 bg-blue-600 hover:bg-blue-700 text-white font-black uppercase text-[10px] tracking-widest rounded-xl">
+                                             <a href={PRICING.PAYPAL_LINK} target="_blank">Open PayPal Node <ExternalLink className="ml-2 h-3 w-3" /></a>
+                                         </Button>
+                                    </div>
+                                )}
+                            </div>
+
+                            <Button onClick={handleNotifyAdmin} disabled={isProcessing} className="w-full h-14 font-black uppercase tracking-widest shadow-xl rounded-2xl transition-all active:scale-95">
+                                {isProcessing ? <Loader2 className="h-5 w-5 animate-spin mr-2" /> : <CheckCircle2 className="h-5 w-5 mr-2" />}
+                                Verify Settlement
                             </Button>
                         </div>
-                    ) : (
-                        <div className="space-y-4">
-                            <div className="p-6 bg-blue-50 rounded-2xl border border-blue-100 flex items-center gap-4">
-                                <CheckCircle2 className="h-8 w-8 text-blue-600" />
-                                <p className="text-xs font-bold text-blue-900">Secure international checkout. Pay via PayPal balance or Debit/Credit card.</p>
-                            </div>
-                            <Button onClick={handlePaypalPay} className="w-full h-16 text-lg font-black uppercase tracking-widest bg-blue-600 hover:bg-green-700 text-white rounded-2xl shadow-xl">
-                                <ExternalLink className="mr-2 h-6 w-6" />
-                                Proceed to PayPal
-                            </Button>
-                        </div>
-                    )}
+                    </div>
                 </div>
-            </div>
+            )}
         </div>
 
         <div className="p-6 bg-muted/30 border-t text-center">
             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-widest leading-relaxed">
-                Platform Security Protocol &bull; Encrypted Settlement Node &bull; Secured by Simon Styles Corp
+                Platform Security Protocol &bull; Audit-Ready Workspace &bull; Powered by Simon Styles
             </p>
         </div>
       </DialogContent>
