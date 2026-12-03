@@ -20,23 +20,23 @@ import {
     ShieldCheck, 
     Mail, 
     Phone, 
-    ExternalLink, 
     Calendar, 
-    Database, 
     Trash2, 
-    Loader2, 
-    Lock, 
     AlertTriangle,
     ArrowUpDown,
     HardDrive,
-    SearchCode
+    SearchCode,
+    CheckCircle2,
+    XCircle
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { format, parseISO } from 'date-fns';
 import { useFirestore, useUser } from '@/firebase';
-import { doc, deleteDoc, addDoc, collection, writeBatch } from 'firebase/firestore';
+import { doc, updateDoc, addDoc, collection, writeBatch } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useRouter } from 'next/navigation';
@@ -78,6 +78,18 @@ export function CompanyManagement({ companies }: CompanyManagementProps) {
             c.email.toLowerCase().includes(search.toLowerCase())
         );
     }, [companies, search]);
+
+    const handleTogglePaidStatus = async (companyId: string, currentStatus: boolean) => {
+        try {
+            await updateDoc(doc(firestore, 'companies', companyId), {
+                isPaid: !currentStatus,
+                updatedAt: new Date().toISOString()
+            });
+            toast({ title: !currentStatus ? "Account Activated" : "Account Restricted" });
+        } catch (e) {
+            toast({ variant: 'destructive', title: "Toggle Failed" });
+        }
+    };
 
     const handleDecommission = async () => {
         if (nodesToDelete.length === 0 || !confirmPassword) return;
@@ -157,10 +169,28 @@ export function CompanyManagement({ companies }: CompanyManagementProps) {
             }
         },
         {
+            id: "paymentStatus",
+            header: "Payment Toggle",
+            cell: ({ row }) => {
+                const company = row.original;
+                return (
+                    <div className="flex items-center gap-3">
+                        <Switch 
+                            checked={company.isPaid || false} 
+                            onCheckedChange={() => handleTogglePaidStatus(company.id, company.isPaid || false)}
+                        />
+                        <Badge variant={company.isPaid ? "default" : "destructive"} className="text-[7px] font-black uppercase h-4 px-1.5 border-none">
+                            {company.isPaid ? "PAID" : "UNPAID"}
+                        </Badge>
+                    </div>
+                );
+            }
+        },
+        {
             accessorKey: "createdAt",
             header: ({ column }) => (
                 <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="hover:text-white p-0 font-black uppercase text-[10px]">
-                    Setup Date
+                    Enrollment
                     <ArrowUpDown className="ml-2 h-3 w-3" />
                 </Button>
             ),
@@ -169,33 +199,6 @@ export function CompanyManagement({ companies }: CompanyManagementProps) {
                     <Calendar className="h-3.5 w-3.5 opacity-30" />
                     {row.original.createdAt ? format(parseISO(row.original.createdAt), 'dd MMM yy') : '--'}
                 </div>
-            )
-        },
-        {
-            id: "dataWeight",
-            header: ({ column }) => (
-                <Button variant="ghost" onClick={() => column.toggleSorting(column.getIsSorted() === "asc")} className="hover:text-white p-0 font-black uppercase text-[10px]">
-                    Storage
-                    <ArrowUpDown className="ml-2 h-3 w-3" />
-                </Button>
-            ),
-            cell: ({ row }) => {
-                const weight = (row.original.name.length * 4.2).toFixed(1);
-                return (
-                    <div className="flex items-center gap-2 text-[10px] font-mono text-primary">
-                        <HardDrive className="h-3 w-3 opacity-40" />
-                        {weight} MB
-                    </div>
-                );
-            }
-        },
-        {
-            accessorKey: "status",
-            header: "Status",
-            cell: ({ row }) => (
-                <Badge variant={row.original.status === 'active' ? 'default' : 'destructive'} className="text-[8px] font-black uppercase border-none px-2 h-5 tracking-widest">
-                    {row.original.status || 'Active'}
-                </Badge>
             )
         },
         {
@@ -217,7 +220,7 @@ export function CompanyManagement({ companies }: CompanyManagementProps) {
                             >
                                 <SearchCode className="h-3.5 w-3.5 mr-2" /> Inspect Storage
                             </DropdownMenuItem>
-                            <DropdownMenuItem className="text-xs font-bold py-2 focus:bg-white/5 focus:text-white cursor-pointer"><ShieldCheck className="h-3.5 w-3.5 mr-2 text-primary" /> Modify Subscription</DropdownMenuItem>
+                            <DropdownMenuItem className="text-xs font-bold py-2 focus:bg-white/5 focus:text-white cursor-pointer"><ShieldCheck className="h-3.5 w-3.5 mr-2 text-primary" /> Modify Profile</DropdownMenuItem>
                             <DropdownMenuSeparator className="bg-white/5" />
                             <DropdownMenuItem 
                                 className="text-xs font-bold text-destructive py-2 focus:bg-destructive/10 focus:text-destructive cursor-pointer"

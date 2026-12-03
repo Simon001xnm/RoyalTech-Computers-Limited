@@ -14,10 +14,13 @@ import {
     LogOut,
     TrendingUp,
     Calendar,
-    Briefcase
+    Briefcase,
+    MessageCircle,
+    Mail
 } from 'lucide-react';
 import { PRICING } from '@/lib/constants';
 import { useAuth } from '@/firebase';
+import Link from 'next/link';
 
 interface SubscriptionPaymentModalProps {
   open: boolean;
@@ -29,14 +32,12 @@ interface SubscriptionPaymentModalProps {
 /**
  * @fileOverview Universal Access Locking Form
  * Simple fonts, non-bypassable, Logout & Redirect protocol.
- * Optimized to show only the Company Name in the header.
+ * Includes direct WhatsApp and Email contact for payment verification.
  */
 export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose = false }: SubscriptionPaymentModalProps) {
   const auth = useAuth();
 
   const handleAction = (planId: string) => {
-    // SECURITY: Immediate logout to ensure the user cannot stay in the system
-    // while navigating the payment steps on the public landing page.
     auth?.signOut().then(() => {
         window.location.href = `/?plan=${planId}&showGuide=true#pricing`;
     });
@@ -68,24 +69,37 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
         </div>
 
         <div className="p-8 space-y-8">
-            <div className="text-center space-y-1.5">
+            <div className="text-center space-y-2">
                 <p className="text-[11px] font-bold text-muted-foreground leading-relaxed uppercase">
                     Your payment was not received. To continue, select the options below.
                 </p>
-                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-primary/30">
-                    Admin must check your payment for all accounts
-                </p>
+                <div className="bg-primary/5 p-4 rounded-2xl space-y-3">
+                    <p className="text-[9px] font-black uppercase tracking-widest text-primary/60 leading-relaxed">
+                        If you made payment share confirmation on this number or email:
+                    </p>
+                    <div className="flex flex-col sm:flex-row gap-2 justify-center">
+                        <Button asChild variant="outline" className="h-8 text-[9px] font-black uppercase tracking-widest rounded-xl border-primary/20">
+                            <Link href="https://wa.me/254758673616" target="_blank">
+                                <MessageCircle className="h-3 w-3 mr-1.5 fill-primary text-primary" /> WhatsApp: +254758673616
+                            </Link>
+                        </Button>
+                        <Button asChild variant="outline" className="h-8 text-[9px] font-black uppercase tracking-widest rounded-xl border-primary/20">
+                            <Link href="mailto:info@simonstyles.co.ke">
+                                <Mail className="h-3 w-3 mr-1.5 text-primary" /> info@simonstyles.co.ke
+                            </Link>
+                        </Button>
+                    </div>
+                </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3">
                 {PRICING.PLANS.map((plan) => (
-                    <Button 
+                    <button 
                         key={plan.id}
                         onClick={() => handleAction(plan.id)}
-                        variant="outline"
-                        className="h-16 justify-between px-6 bg-card border-2 border-black/5 hover:border-primary hover:bg-primary/5 rounded-2xl group transition-all"
+                        className="flex h-16 items-center justify-between px-6 bg-card border-2 border-black/5 hover:border-primary hover:bg-primary/5 rounded-2xl group transition-all text-left"
                     >
-                        <div className="flex items-center gap-4 text-left">
+                        <div className="flex items-center gap-4">
                             <div className="p-2 bg-muted rounded-xl group-hover:bg-primary/10 transition-colors">
                                 {plan.id === 'monthly' ? <Calendar className="h-4 w-4" /> : plan.id === 'quarterly' ? <TrendingUp className="h-4 w-4" /> : <Briefcase className="h-4 w-4" />}
                             </div>
@@ -95,14 +109,14 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
                             </div>
                         </div>
                         <span className="text-lg font-black tracking-tighter">KES {plan.price.toLocaleString()}</span>
-                    </Button>
+                    </button>
                 ))}
             </div>
             
             <div className="pt-6 border-t flex flex-col gap-4">
                 <div className="flex items-center justify-center gap-2 text-destructive animate-pulse">
                     <ShieldAlert className="h-3 w-3" />
-                    <p className="text-[9px] font-black uppercase tracking-widest">Access suspended until manual check</p>
+                    <p className="text-[9px] font-black uppercase tracking-widest">Make payment now to continue</p>
                 </div>
                 
                 <Button 
@@ -118,7 +132,7 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
 
         <div className="p-4 bg-muted/30 border-t text-center">
             <p className="text-[8px] font-black uppercase text-muted-foreground tracking-widest opacity-40">
-                Connected Shop Security &bull; Powered by Business Hub
+                Connected Shop Security & bull; Powered by Business Hub
             </p>
         </div>
       </DialogContent>

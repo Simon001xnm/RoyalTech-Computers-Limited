@@ -93,11 +93,10 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
     const auth = useAuth();
     const [isDark, setIsDark] = useState(false);
     const [barcodeBuffer, setBarcodeBuffer] = useState("");
-    const [forceShowWall, setForceShowWall] = useState(true);
+    const [showLock, setShowLock] = useState(false);
 
     const isSuperAdmin = userProfile?.role === 'super_admin';
-    // UNIVERSAL LOCK: Apply to everyone except super_admin
-    const shouldBlockEverything = !isSuperAdmin;
+    const isUnpaid = !isSuperAdmin && company?.isPaid !== true;
 
     useEffect(() => {
         const saved = localStorage.getItem('rcl_theme');
@@ -114,19 +113,33 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
         }
     }, [auth, user?.email]);
 
-    const handleShieldedInteraction = (e: React.MouseEvent) => {
-        if (!shouldBlockEverything) return;
+    /**
+     * GLOBAL INTERACTION INTERCEPTOR
+     * Blocks all activity (clicks, right-clicks) for unpaid accounts.
+     * Users can still see their dashboard in read-only mode until they interact.
+     */
+    const handleGlobalInteraction = (e: React.MouseEvent) => {
+        if (!isUnpaid) return;
+        
         const target = e.target as HTMLElement;
-        if (target.closest('[data-logout-btn]') || target.closest('[data-profile-trigger]')) {
+        const isLogoutAction = target.closest('[data-logout-btn]');
+        const isProfileTrigger = target.closest('[data-profile-trigger]');
+
+        if (isLogoutAction || isProfileTrigger) {
             return;
         }
+
         e.preventDefault();
         e.stopPropagation();
-        setForceShowWall(true);
+        setShowLock(true);
     };
 
   return (
-    <div className="min-h-screen relative" onClickCapture={handleShieldedInteraction}>
+    <div 
+        className="min-h-screen relative" 
+        onClickCapture={handleGlobalInteraction}
+        onContextMenuCapture={handleGlobalInteraction}
+    >
         <SidebarProvider defaultOpen={false}>
         <Sidebar variant="sidebar" collapsible="icon" className="bg-transparent border-none no-print group-data-[side=left]:ml-4 group-data-[side=left]:my-4 z-40 hidden md:flex">
             <div className="flex flex-col h-full bg-sidebar rounded-[2.5rem] shadow-2xl border border-sidebar-border overflow-hidden">
@@ -144,7 +157,7 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
                     <SidebarNav />
                 </SidebarContent>
                 <SidebarFooter className="p-6 space-y-4 group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:pb-6 group-data-[collapsible=icon]:items-center mt-auto border-t border-white/5 bg-sidebar">
-                    <Button variant="ghost" size="icon" className="h-8 w-8 mx-auto text-muted-foreground hover:text-destructive" onClick={handleLogout} data-logout-btn>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 mx-auto text-muted-foreground hover:text-destructive" onClick={handleLogout} data-logout-btn title="Exit Hub">
                         <LogOut className="h-4 w-4" />
                     </Button>
                 </SidebarFooter>
@@ -212,16 +225,13 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
 
             <main className="flex-1 p-1 sm:p-4 lg:p-8 overflow-x-hidden relative">
                 {children}
-                {shouldBlockEverything && (
-                    <div className="absolute inset-0 z-[100] cursor-not-allowed bg-transparent" />
-                )}
             </main>
             
             <SubscriptionPaymentModal 
-                open={shouldBlockEverything || forceShowWall} 
-                onClose={() => setForceShowWall(false)} 
+                open={showLock} 
+                onClose={() => setShowLock(false)} 
                 shopName={company?.name || 'My Shop'} 
-                allowClose={!shouldBlockEverything}
+                allowClose={false}
             />
         </SidebarInset>
         </SidebarProvider>
