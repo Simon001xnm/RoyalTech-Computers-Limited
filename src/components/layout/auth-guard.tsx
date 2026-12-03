@@ -9,7 +9,7 @@ import { APP_NAME } from '@/lib/constants';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { LogOut, Building2, Wifi, WifiOff, Barcode, Shield, Settings, Zap, Clock } from 'lucide-react';
+import { LogOut, Building2, Wifi, WifiOff, Barcode, Shield, Settings, Zap, Clock, AlertTriangle } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { doc } from 'firebase/firestore';
 import type { User as AppUser, Company } from '@/types';
@@ -79,7 +79,7 @@ function LiveGraceTimer({ startedAt }: { startedAt: string }) {
             const diffSeconds = differenceInSeconds(expiry, new Date());
             
             if (diffSeconds <= 0) {
-                setTimeLeft("00:00:00");
+                setTimeLeft("EXPIRED");
                 return;
             }
 
@@ -95,30 +95,10 @@ function LiveGraceTimer({ startedAt }: { startedAt: string }) {
         return () => clearInterval(interval);
     }, [startedAt]);
 
-    return <span className="font-mono text-xs sm:text-sm">{timeLeft}</span>;
-}
-
-function GracePeriodBanner({ startedAt }: { startedAt: string }) {
     return (
-        <div className="w-full bg-orange-600 text-white px-4 py-2 flex items-center justify-between sticky top-0 z-[60] shadow-xl no-print">
-            <div className="flex items-center gap-3">
-                <Clock className="h-4 w-4 animate-pulse" />
-                <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
-                    <p className="text-[10px] font-black uppercase tracking-widest">
-                        Grace Period Active
-                    </p>
-                    <div className="bg-black/20 px-2 py-0.5 rounded flex items-center gap-2">
-                        <p className="text-[9px] font-bold opacity-60 uppercase">Time Remaining:</p>
-                        <LiveGraceTimer startedAt={startedAt} />
-                    </div>
-                </div>
-            </div>
-            <div className="flex items-center gap-3">
-                <p className="text-[9px] font-bold uppercase hidden md:block opacity-80">Renew subscription to avoid automatic lockdown</p>
-                <Button variant="outline" className="h-8 px-4 bg-white text-orange-700 border-none font-black text-[9px] uppercase tracking-widest hover:bg-orange-50" asChild>
-                    <Link href="/profile">Renew Now</Link>
-                </Button>
-            </div>
+        <div className="flex items-center gap-1.5 px-3 h-8 bg-red-50 border-2 border-red-200 rounded-xl animate-in fade-in duration-500">
+            <Clock className="h-3 w-3 text-red-600 animate-pulse" />
+            <span className="font-mono text-xs font-black text-red-600 tabular-nums">{timeLeft}</span>
         </div>
     );
 }
@@ -165,10 +145,6 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
         }
     }, [auth, user?.email]);
 
-    /**
-     * GLOBAL INTERACTION INTERCEPTOR
-     * Blocks all activity for unpaid accounts unless in active grace period.
-     */
     const handleGlobalInteraction = (e: React.MouseEvent) => {
         if (!isUnpaid || graceStatus.active) return;
         
@@ -191,8 +167,6 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
         onClickCapture={handleGlobalInteraction}
         onContextMenuCapture={handleGlobalInteraction}
     >
-        {graceStatus.active && graceStatus.startedAt && <GracePeriodBanner startedAt={graceStatus.startedAt} />}
-
         <SidebarProvider defaultOpen={false}>
         <Sidebar variant="sidebar" collapsible="icon" className="bg-transparent border-none no-print group-data-[side=left]:ml-4 group-data-[side=left]:my-4 z-40 hidden md:flex">
             <div className="flex flex-col h-full bg-sidebar rounded-[2.5rem] shadow-2xl border border-sidebar-border overflow-hidden">
@@ -229,11 +203,14 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
                 </Link>
             </div>
 
-            <div className="flex items-center gap-2 flex-1 max-w-[400px] px-2">
+            <div className="flex items-center gap-2 flex-1 max-w-[600px] px-4">
                 <div className="relative w-full">
                     <Barcode className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-primary opacity-40" />
                     <Input placeholder="SCAN/TYPE CODE..." value={barcodeBuffer} onChange={(e) => setBarcodeBuffer(e.target.value)} className="h-8 sm:h-11 pl-8 bg-muted/20 border-none font-black text-[8px] sm:text-[10px] rounded-xl" />
                 </div>
+                {graceStatus.active && graceStatus.startedAt && (
+                    <LiveGraceTimer startedAt={graceStatus.startedAt} />
+                )}
                 <ScannerStatus />
             </div>
             

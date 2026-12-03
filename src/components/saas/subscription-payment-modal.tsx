@@ -168,7 +168,7 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, companyId, h
 
         <div className="p-3 bg-muted/30 border-t text-center">
             <p className="text-[7px] font-black uppercase text-muted-foreground tracking-widest opacity-40">
-                Connected Shop Security & bull; Powered by Business Hub
+                Connected Shop Security &bull; Powered by Business Hub
             </p>
         </div>
       </DialogContent>
