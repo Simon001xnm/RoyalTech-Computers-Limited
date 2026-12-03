@@ -53,7 +53,9 @@ export interface Company extends Auditable {
   // Billing & SaaS
   plan?: string;
   status?: 'active' | 'suspended';
-  isPaid?: boolean; // NEW: Toggle for manual payment clearance
+  isPaid?: boolean; 
+  gracePeriodStartedAt?: string | null;
+  hasUsedGracePeriod?: boolean;
   currency: string;
   timezone: string;
   paymentMethod: string;

@@ -2,14 +2,14 @@
 
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarHeader, SidebarContent, SidebarFooter, SidebarTrigger } from '@/components/ui/sidebar';
 import { SidebarNav } from '@/components/layout/sidebar-nav';
 import { APP_NAME } from '@/lib/constants';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { LogOut, Building2, Sun, Moon, Wifi, WifiOff, Barcode, Shield, Settings, Zap } from 'lucide-react';
+import { LogOut, Building2, Sun, Moon, Wifi, WifiOff, Barcode, Shield, Settings, Zap, TriangleAlert, Clock } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { doc } from 'firebase/firestore';
 import type { User as AppUser, Company } from '@/types';
@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 import { useSaaS } from '@/components/saas/saas-provider';
 import { Badge } from '../ui/badge';
 import { SubscriptionPaymentModal } from '@/components/saas/subscription-payment-modal';
+import { differenceInHours, parseISO } from 'date-fns';
 
 const AUTH_PATHS = ['/login', '/signup'];
 const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/legal'];
@@ -88,23 +89,41 @@ function BrandedLoader({ title }: { title?: string }) {
     );
 }
 
+function GracePeriodBanner({ hoursRemaining }: { hoursRemaining: number }) {
+    return (
+        <div className="w-full bg-orange-600 text-white px-4 py-2 flex items-center justify-between sticky top-0 z-[60] shadow-xl no-print">
+            <div className="flex items-center gap-3">
+                <Clock className="h-4 w-4 animate-pulse" />
+                <p className="text-[10px] font-black uppercase tracking-widest">
+                    Grace Period Active: {hoursRemaining} hours left.
+                </p>
+            </div>
+            <div className="flex items-center gap-3">
+                <p className="text-[9px] font-bold uppercase hidden md:block opacity-80">Renew subscription to avoid automatic lockdown</p>
+                <Button variant="outline" className="h-7 px-3 bg-white text-orange-700 border-none font-black text-[8px] uppercase tracking-widest hover:bg-orange-50" asChild>
+                    <Link href="/profile">Make Payment</Link>
+                </Button>
+            </div>
+        </div>
+    );
+}
+
 function AuthenticatedLayout({ children, userProfile, company }: { children: React.ReactNode, userProfile: AppUser | null, company: Company | null | undefined }) {
     const { user } = useUser();
     const auth = useAuth();
-    const [isDark, setIsDark] = useState(false);
     const [barcodeBuffer, setBarcodeBuffer] = useState("");
     const [showLock, setShowLock] = useState(false);
 
     const isSuperAdmin = userProfile?.role === 'super_admin';
     const isUnpaid = !isSuperAdmin && company?.isPaid !== true;
 
-    useEffect(() => {
-        const saved = localStorage.getItem('rcl_theme');
-        if (saved === 'dark') {
-            setIsDark(true);
-            document.documentElement.classList.add('dark');
-        }
-    }, []);
+    const graceStatus = useMemo(() => {
+        if (!company?.gracePeriodStartedAt) return { active: false, remaining: 0 };
+        const started = parseISO(company.gracePeriodStartedAt);
+        const diff = differenceInHours(new Date(), started);
+        const remaining = Math.max(0, 24 - diff);
+        return { active: remaining > 0, remaining };
+    }, [company?.gracePeriodStartedAt]);
 
     const handleLogout = useCallback(() => {
         if (auth) {
@@ -115,11 +134,10 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
 
     /**
      * GLOBAL INTERACTION INTERCEPTOR
-     * Blocks all activity (clicks, right-clicks) for unpaid accounts.
-     * Users can still see their dashboard in read-only mode until they interact.
+     * Blocks all activity for unpaid accounts unless in active grace period.
      */
     const handleGlobalInteraction = (e: React.MouseEvent) => {
-        if (!isUnpaid) return;
+        if (!isUnpaid || graceStatus.active) return;
         
         const target = e.target as HTMLElement;
         const isLogoutAction = target.closest('[data-logout-btn]');
@@ -136,10 +154,12 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
 
   return (
     <div 
-        className="min-h-screen relative" 
+        className="min-h-screen relative flex flex-col" 
         onClickCapture={handleGlobalInteraction}
         onContextMenuCapture={handleGlobalInteraction}
     >
+        {graceStatus.active && <GracePeriodBanner hoursRemaining={graceStatus.remaining} />}
+
         <SidebarProvider defaultOpen={false}>
         <Sidebar variant="sidebar" collapsible="icon" className="bg-transparent border-none no-print group-data-[side=left]:ml-4 group-data-[side=left]:my-4 z-40 hidden md:flex">
             <div className="flex flex-col h-full bg-sidebar rounded-[2.5rem] shadow-2xl border border-sidebar-border overflow-hidden">
@@ -164,7 +184,7 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
             </div>
         </Sidebar>
 
-        <SidebarInset className="min-h-screen bg-muted/10 relative">
+        <SidebarInset className="min-h-screen bg-muted/10 relative flex flex-col">
             <header className="sticky top-1 sm:top-4 z-30 mx-1 sm:mx-4 flex h-12 sm:h-20 items-center justify-between border bg-background/95 backdrop-blur-sm px-2 sm:px-4 no-print rounded-lg sm:rounded-2xl shadow-sm text-foreground">
             <div className="flex items-center gap-1 sm:gap-4 overflow-hidden">
                 <SidebarTrigger className="h-8 w-8" />
@@ -231,6 +251,8 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
                 open={showLock} 
                 onClose={() => setShowLock(false)} 
                 shopName={company?.name || 'My Shop'} 
+                companyId={company?.id}
+                hasUsedGrace={company?.hasUsedGracePeriod}
                 allowClose={false}
             />
         </SidebarInset>
