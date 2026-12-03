@@ -73,7 +73,6 @@ import {
 } from 'recharts';
 import { LandingPage } from '@/components/marketing/landing-page';
 import { MarketingWrapper } from '@/components/marketing/marketing-wrapper';
-import { SubscriptionPaymentModal } from '@/components/saas/subscription-payment-modal';
 
 export default function RootPage() {
   const { user, isUserLoading } = useUser();
@@ -136,9 +135,6 @@ function DashboardPage() {
   const [selectedDocument, setSelectedDocument] = useState<AppDocument | null>(null);
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
   
-  // Mandatory Settlement State for Dashboard Interactivity
-  const [isMandatorySettlementOpen, setIsMandatorySettlementOpen] = useState(false);
-
   const [cart, setCart] = useState<any[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
   const [isProcessingSale, setIsProcessingSale] = useState(false);
@@ -242,23 +238,11 @@ function DashboardPage() {
     });
   }, [sales, expenses]);
 
-  const isFree = plan?.tier === 'free' && !isLegacyUser;
-
-  const handleShieldedAction = (action: () => void) => {
-      if (isFree) {
-          setIsMandatorySettlementOpen(true);
-      } else {
-          action();
-      }
-  };
-
   const handleOpenConfigDialog = (product: any) => {
-    handleShieldedAction(() => {
-        setConfiguringProduct(product);
-        setConfigQty('1');
-        setConfigPrice(String(product.sellingPrice || 0));
-        setProductSearchOpen(false);
-    });
+    setConfiguringProduct(product);
+    setConfigQty('1');
+    setConfigPrice(String(product.sellingPrice || 0));
+    setProductSearchOpen(false);
   };
 
   const handleAddToCart = () => {
@@ -280,7 +264,6 @@ function DashboardPage() {
 
   const handleFinishSale = async () => {
     if (!tenant || !user || !selectedCustomer || cart.length === 0 || !posAction) return;
-    if (isFree) { setIsMandatorySettlementOpen(true); return; }
 
     setIsProcessingSale(true);
     try {
@@ -360,8 +343,6 @@ function DashboardPage() {
   };
 
   const handleDownloadPdf = async (docObj: AppDocument) => {
-    if (isFree) { setIsMandatorySettlementOpen(true); return; }
-    
     setIsExporting(true);
     const { default: html2canvas } = await import('html2canvas');
     const { default: jsPDF } = await import('jspdf');
@@ -397,8 +378,8 @@ function DashboardPage() {
     { accessorKey: "relatedTo", header: "Client", cell: ({ row }) => <span className="text-[9px] font-bold truncate block max-w-[80px] sm:max-w-none">{row.original.relatedTo || 'Walk-in'}</span> },
     { accessorKey: "type", header: "Type", cell: ({ row }) => <Badge className="text-[7px] font-bold h-3.5 px-1.5 border-none bg-primary/5 text-primary">{row.original.type}</Badge> },
     { accessorKey: "total", header: () => <div className="text-right">Amt</div>, cell: ({ row }) => <div className="text-right font-bold text-[10px]">{Number(row.original.data?.total || 0).toLocaleString()}</div> },
-    { id: "actions", header: () => <div className="text-right pr-2">Ops</div>, cell: ({ row }) => <div className="flex justify-end gap-1.5 pr-2"><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleShieldedAction(() => { setSelectedDocument(row.original); setIsPdfPreviewOpen(true); })}><Eye className="h-3 w-3" /></Button><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleShieldedAction(() => handleDownloadPdf(row.original))}><Download className="h-3 w-3" /></Button></div> }
-  ], [isFree]);
+    { id: "actions", header: () => <div className="text-right pr-2">Ops</div>, cell: ({ row }) => <div className="flex justify-end gap-1.5 pr-2"><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setSelectedDocument(row.original); setIsPdfPreviewOpen(true); }}><Eye className="h-3 w-3" /></Button><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDownloadPdf(row.original)}><Download className="h-3 w-3" /></Button></div> }
+  ], []);
 
   const activityTable = useReactTable({ data: stats?.items || [], columns: tableColumns, state: { pagination }, onPaginationChange: setPagination, getCoreRowModel: getCoreRowModel(), getPaginationRowModel: getPaginationRowModel() });
 
@@ -470,18 +451,18 @@ function DashboardPage() {
             </CardHeader>
             <CardContent className="p-3 sm:p-6 space-y-4">
                 <div className="grid grid-cols-3 gap-1.5">
-                    {['Receipt', 'Invoice', 'Quotation'].map(type => (<Button key={type} variant={posAction === type ? 'default' : 'outline'} onClick={() => handleShieldedAction(() => setPosAction(type as DocumentType))} className="h-8 text-[8px] font-bold rounded-lg border-2 px-0">{type === 'Quotation' ? 'Quote' : type}</Button>))}
+                    {['Receipt', 'Invoice', 'Quotation'].map(type => (<Button key={type} variant={posAction === type ? 'default' : 'outline'} onClick={() => setPosAction(type as DocumentType)} className="h-8 text-[8px] font-bold rounded-lg border-2 px-0">{type === 'Quotation' ? 'Quote' : type}</Button>))}
                 </div>
-                <Popover open={customerSearchOpen} onOpenChange={(o) => handleShieldedAction(() => setCustomerSearchOpen(o))}>
+                <Popover open={customerSearchOpen} onOpenChange={setCustomerSearchOpen}>
                     <PopoverTrigger asChild disabled={!posAction}><Button variant="outline" className="w-full h-10 justify-between text-[9px] font-bold bg-background border-2 rounded-lg"><span className="truncate">{selectedCustomer ? selectedCustomer.name : '1. Link Account'}</span><Search className="h-3 w-3 opacity-20" /></Button></PopoverTrigger>
                     <PopoverContent className="w-[280px] p-0" align="start"><Command><CommandInput placeholder="Find client..." /><CommandList><CommandEmpty>No results.</CommandEmpty><CommandGroup>{customers?.slice(0, 20).map(c => (<CommandItem key={c.id} onSelect={() => { setSelectedCustomer({ id: c.id, name: c.name }); setCustomerSearchOpen(false); }} className="p-3 font-bold text-[10px]">{c.name}</CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent>
                 </Popover>
-                <Popover open={productSearchOpen} onOpenChange={(o) => handleShieldedAction(() => setProductSearchOpen(o))}>
+                <Popover open={productSearchOpen} onOpenChange={setProductSearchOpen}>
                     <PopoverTrigger asChild disabled={!selectedCustomer}><Button variant="outline" className="w-full h-10 justify-between text-[9px] font-bold bg-background border-2 rounded-lg"><span className="truncate">2. Add Hardware</span><Plus className="h-3 w-3 opacity-20" /></Button></PopoverTrigger>
                     <PopoverContent className="w-[280px] p-0" align="start"><Command><CommandInput placeholder="Search inventory..." /><CommandList><CommandEmpty>Out of stock.</CommandEmpty><CommandGroup>{assets?.filter(p => (p.quantity || 0) > 0).map(p => (<CommandItem key={p.id} onSelect={() => handleOpenConfigDialog(p)} className="p-3"><div className="flex justify-between w-full font-bold text-[9px]"><span>{p.model}</span><span className="text-primary">{p.sellingPrice?.toLocaleString()}</span></div></CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent>
                 </Popover>
                 <div className="min-h-[100px] border-2 border-dashed rounded-xl p-2 bg-muted/5 flex flex-col gap-2 max-h-[200px] overflow-y-auto">
-                    {cart.length > 0 ? cart.map(item => (<div key={item.id} className="flex justify-between items-center p-2 bg-white rounded-lg shadow-sm border border-black/5"><div className="overflow-hidden"><p className="text-[9px] font-bold truncate">{item.name}</p><p className="text-[7px] font-medium opacity-40">{item.quantity} Unit(s)</p></div><button onClick={() => handleShieldedAction(() => setCart(cart.filter(i => i.id !== item.id)))} className="text-muted-foreground"><Trash2 className="h-3 w-3" /></button></div>)) : <div className="flex-grow flex flex-col items-center justify-center opacity-10 py-6"><Target className="h-6 w-6 mb-1" /><p className="text-[7px] font-bold">Basket Empty</p></div>}
+                    {cart.length > 0 ? cart.map(item => (<div key={item.id} className="flex justify-between items-center p-2 bg-white rounded-lg shadow-sm border border-black/5"><div className="overflow-hidden"><p className="text-[9px] font-bold truncate">{item.name}</p><p className="text-[7px] font-medium opacity-40">{item.quantity} Unit(s)</p></div><button onClick={() => setCart(cart.filter(i => i.id !== item.id))} className="text-muted-foreground"><Trash2 className="h-3 w-3" /></button></div>)) : <div className="flex-grow flex flex-col items-center justify-center opacity-10 py-6"><Target className="h-6 w-6 mb-1" /><p className="text-[7px] font-bold">Basket Empty</p></div>}
                 </div>
                 <div className="pt-3 border-t space-y-3">
                     <div className="flex justify-between items-end"><span className="text-[8px] font-bold opacity-40 uppercase tracking-wide">Net Payable</span><span className="text-xl font-bold tracking-tighter">{formatKes(cartTotal)}</span></div>
@@ -516,13 +497,6 @@ function DashboardPage() {
           <div className="flex-grow overflow-auto bg-slate-400/30 flex justify-center p-2"><div id="dashboard-export-target" className="shrink-0 relative origin-top scale-[0.4] sm:scale-[0.7] md:scale-100 bg-white shadow-2xl">{renderPdfPreview()}</div></div>
         </DialogContent>
       </Dialog>
-
-      <SubscriptionPaymentModal 
-        open={isMandatorySettlementOpen} 
-        onClose={() => setIsMandatorySettlementOpen(false)} 
-        shopName={workspaceProfile?.name || 'My Shop'} 
-        allowClose={false}
-      />
     </div>
   );
 }
