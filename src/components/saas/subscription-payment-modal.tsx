@@ -18,33 +18,27 @@ import {
     Briefcase,
     MessageCircle,
     Mail,
-    Clock,
     Loader2
 } from 'lucide-react';
 import { PRICING } from '@/lib/constants';
-import { useAuth, useFirestore } from '@/firebase';
-import { doc, updateDoc } from 'firebase/firestore';
+import { useAuth } from '@/firebase';
 import Link from 'next/link';
-import { useToast } from '@/hooks/use-toast';
 
 interface SubscriptionPaymentModalProps {
   open: boolean;
   onClose: () => void;
   shopName: string;
   companyId?: string;
-  hasUsedGrace?: boolean;
   allowClose?: boolean;
 }
 
 /**
  * @fileOverview Compact Access Locking Form
- * Implementation of the shared 24-hour grace period activation.
+ * Forcibly traps focus for unpaid accounts.
+ * Manual activation via Till 8560576.
  */
-export function SubscriptionPaymentModal({ open, onClose, shopName, companyId, hasUsedGrace = false, allowClose = false }: SubscriptionPaymentModalProps) {
+export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose = false }: SubscriptionPaymentModalProps) {
   const auth = useAuth();
-  const firestore = useFirestore();
-  const { toast } = useToast();
-  const [isActivatingGrace, setIsActivatingGrace] = useState(false);
 
   const handleAction = (planId: string) => {
     auth?.signOut().then(() => {
@@ -56,25 +50,6 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, companyId, h
     auth?.signOut().then(() => {
         window.location.href = '/';
     });
-  };
-
-  const handleStartGracePeriod = async () => {
-    if (!companyId || hasUsedGrace) return;
-    setIsActivatingGrace(true);
-    try {
-        const timestamp = new Date().toISOString();
-        await updateDoc(doc(firestore, 'companies', companyId), {
-            gracePeriodStartedAt: timestamp,
-            hasUsedGracePeriod: true,
-            updatedAt: timestamp
-        });
-        toast({ title: "Grace Period Active", description: "All users now have 24 hours of access." });
-        onClose();
-    } catch (e) {
-        toast({ variant: 'destructive', title: "Activation Failed" });
-    } finally {
-        setIsActivatingGrace(false);
-    }
   };
 
   return (
@@ -138,18 +113,6 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, companyId, h
             </div>
             
             <div className="pt-4 border-t flex flex-col gap-3">
-                {!hasUsedGrace && companyId && (
-                    <Button 
-                        onClick={handleStartGracePeriod}
-                        disabled={isActivatingGrace}
-                        variant="outline"
-                        className="h-10 text-[9px] font-black uppercase tracking-widest border-2 border-primary/20 hover:border-primary hover:bg-primary/5 rounded-xl"
-                    >
-                        {isActivatingGrace ? <Loader2 className="h-3 w-3 animate-spin mr-2" /> : <Clock className="h-3 w-3 mr-2" />}
-                        Start 24h Grace Period (Once)
-                    </Button>
-                )}
-
                 <div className="flex items-center justify-center gap-2 text-destructive animate-pulse">
                     <ShieldAlert className="h-3 w-3" />
                     <p className="text-[9px] font-black uppercase tracking-widest">Make payment now to continue</p>

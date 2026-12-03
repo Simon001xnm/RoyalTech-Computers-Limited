@@ -2,14 +2,14 @@
 
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
-import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarHeader, SidebarContent, SidebarFooter, SidebarTrigger } from '@/components/ui/sidebar';
 import { SidebarNav } from '@/components/layout/sidebar-nav';
 import { APP_NAME } from '@/lib/constants';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { LogOut, Building2, Wifi, WifiOff, Barcode, Shield, Settings, Zap, Clock, AlertTriangle } from 'lucide-react';
+import { LogOut, Building2, Wifi, WifiOff, Barcode, Shield, Settings, Zap } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { doc } from 'firebase/firestore';
 import type { User as AppUser, Company } from '@/types';
@@ -20,7 +20,6 @@ import { cn } from '@/lib/utils';
 import { useSaaS } from '@/components/saas/saas-provider';
 import { Badge } from '../ui/badge';
 import { SubscriptionPaymentModal } from '@/components/saas/subscription-payment-modal';
-import { differenceInSeconds, parseISO, addHours } from 'date-fns';
 
 const AUTH_PATHS = ['/login', '/signup'];
 const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/legal'];
@@ -70,39 +69,6 @@ function ScannerStatus() {
     );
 }
 
-function LiveGraceTimer({ startedAt }: { startedAt: string }) {
-    const [timeLeft, setTimeLeft] = useState("");
-
-    useEffect(() => {
-        const updateTimer = () => {
-            const expiry = addHours(parseISO(startedAt), 24);
-            const diffSeconds = differenceInSeconds(expiry, new Date());
-            
-            if (diffSeconds <= 0) {
-                setTimeLeft("EXPIRED");
-                return;
-            }
-
-            const h = Math.floor(diffSeconds / 3600);
-            const m = Math.floor((diffSeconds % 3600) / 60);
-            const s = diffSeconds % 60;
-            
-            setTimeLeft(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`);
-        };
-
-        const interval = setInterval(updateTimer, 1000);
-        updateTimer();
-        return () => clearInterval(interval);
-    }, [startedAt]);
-
-    return (
-        <div className="flex items-center gap-1.5 px-3 h-8 bg-red-50 border-2 border-red-200 rounded-xl animate-in fade-in duration-500">
-            <Clock className="h-3 w-3 text-red-600 animate-pulse" />
-            <span className="font-mono text-xs font-black text-red-600 tabular-nums">{timeLeft}</span>
-        </div>
-    );
-}
-
 function BrandedLoader({ title }: { title?: string }) {
     return (
         <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white space-y-8 animate-in fade-in duration-1000">
@@ -131,13 +97,6 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
     const isSuperAdmin = userProfile?.role === 'super_admin';
     const isUnpaid = !isSuperAdmin && company?.isPaid !== true;
 
-    const graceStatus = useMemo(() => {
-        if (!company?.gracePeriodStartedAt) return { active: false, startedAt: null };
-        const expiry = addHours(parseISO(company.gracePeriodStartedAt), 24);
-        const active = differenceInSeconds(expiry, new Date()) > 0;
-        return { active, startedAt: company.gracePeriodStartedAt };
-    }, [company?.gracePeriodStartedAt]);
-
     const handleLogout = useCallback(() => {
         if (auth) {
             logger.business('Identity', 'Shop Session Ended', { email: user?.email });
@@ -146,7 +105,7 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
     }, [auth, user?.email]);
 
     const handleGlobalInteraction = (e: React.MouseEvent) => {
-        if (!isUnpaid || graceStatus.active) return;
+        if (!isUnpaid) return;
         
         const target = e.target as HTMLElement;
         const isLogoutAction = target.closest('[data-logout-btn]');
@@ -208,9 +167,6 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
                     <Barcode className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-primary opacity-40" />
                     <Input placeholder="SCAN/TYPE CODE..." value={barcodeBuffer} onChange={(e) => setBarcodeBuffer(e.target.value)} className="h-8 sm:h-11 pl-8 bg-muted/20 border-none font-black text-[8px] sm:text-[10px] rounded-xl" />
                 </div>
-                {graceStatus.active && graceStatus.startedAt && (
-                    <LiveGraceTimer startedAt={graceStatus.startedAt} />
-                )}
                 <ScannerStatus />
             </div>
             
@@ -262,7 +218,6 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
                 onClose={() => setShowLock(false)} 
                 shopName={company?.name || 'My Shop'} 
                 companyId={company?.id}
-                hasUsedGrace={company?.hasUsedGracePeriod}
                 allowClose={false}
             />
         </SidebarInset>
