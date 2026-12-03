@@ -2,7 +2,7 @@
 
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarHeader, SidebarContent, SidebarFooter, SidebarTrigger } from '@/components/ui/sidebar';
 import { SidebarNav } from '@/components/layout/sidebar-nav';
 import { APP_NAME, PRICING } from '@/lib/constants';
@@ -145,10 +145,11 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
     const auth = useAuth();
     const [isDark, setIsDark] = useState(false);
     const [barcodeBuffer, setBarcodeBuffer] = useState("");
+    const [forceShowWall, setForceShowWall] = useState(false);
 
     const isSuperAdmin = userProfile?.role === 'super_admin';
-    const isFreePlan = company?.plan === 'free';
-    const isSaaSBlocked = isFreePlan && !isSuperAdmin;
+    const isUnpaidPlan = company?.plan === 'free' || !company?.plan;
+    const shouldBlockEverything = isUnpaidPlan && !isSuperAdmin;
 
     useEffect(() => {
         const saved = localStorage.getItem('rcl_theme');
@@ -158,15 +159,37 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
         }
     }, []);
 
-    const handleLogout = () => {
+    const handleLogout = useCallback(() => {
         if (auth) {
             logger.business('Identity', 'Shop Session Ended', { email: user?.email });
             auth.signOut();
         }
+    }, [auth, user?.email]);
+
+    /**
+     * STRIKE SYSTEM: 
+     * If the user is unpaid, any click anywhere on the system (except logout)
+     * will trigger the mandatory payment wall.
+     */
+    const handleShieldedInteraction = (e: React.MouseEvent) => {
+        if (!shouldBlockEverything) return;
+
+        // Allow clicking the logout button/profile trigger specifically
+        const target = e.target as HTMLElement;
+        if (target.closest('[data-logout-btn]') || target.closest('[data-profile-trigger]')) {
+            return;
+        }
+
+        e.preventDefault();
+        e.stopPropagation();
+        setForceShowWall(true);
     };
 
   return (
-    <div className="min-h-screen">
+    <div 
+        className="min-h-screen relative" 
+        onClickCapture={handleShieldedInteraction}
+    >
         <SidebarProvider defaultOpen={false}>
         <Sidebar variant="sidebar" collapsible="icon" className="bg-transparent border-none no-print group-data-[side=left]:ml-4 group-data-[side=left]:my-4 z-40 hidden md:flex">
             <div className="flex flex-col h-full bg-sidebar rounded-[2.5rem] shadow-2xl border border-sidebar-border overflow-hidden">
@@ -262,14 +285,18 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
             </header>
 
             <main className="flex-1 p-1 sm:p-4 lg:p-8 overflow-x-hidden relative">
-            {children}
+                {children}
+                {/* GLOBAL INTERACTION SHIELD OVERLAY */}
+                {shouldBlockEverything && (
+                    <div className="absolute inset-0 z-[100] cursor-not-allowed" title="Subscription Required" />
+                )}
             </main>
             
             <SubscriptionPaymentModal 
-                open={isSaaSBlocked} 
-                onClose={() => {}} 
+                open={shouldBlockEverything || forceShowWall} 
+                onClose={() => setForceShowWall(false)} 
                 shopName={company?.name || 'My Shop'} 
-                allowClose={false}
+                allowClose={!shouldBlockEverything}
             />
         </SidebarInset>
         </SidebarProvider>

@@ -147,6 +147,7 @@ export function SubscriptionPaymentModal({ open, onClose, shopName, allowClose =
                             variant="ghost" 
                             onClick={handleLogout}
                             className="text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground hover:text-destructive"
+                            data-logout-btn
                         >
                             <LogOut className="h-3 w-3 mr-2" /> Exit Workspace (Logout)
                         </Button>
