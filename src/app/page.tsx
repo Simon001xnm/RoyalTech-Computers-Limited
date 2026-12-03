@@ -387,15 +387,24 @@ function DashboardPage() {
 
   if (salesLoading || stockLoading || expLoading || docsLoading || isProfileLoading) return null;
 
+  // CRITICAL: Defensive check to prevent "Cannot read properties of null (reading 'totalRevenue')"
+  if (!stats) {
+      return (
+          <div className="flex h-[60vh] items-center justify-center">
+              <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
+          </div>
+      );
+  }
+
   return (
     <div className="space-y-3 sm:space-y-6 max-w-[1600px] mx-auto overflow-x-hidden">
       <PageHeader title={`Hello, ${userProfile?.name?.split(' ')[0] || 'Partner'}`} />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-6">
-          <SummaryCard title="Revenue" value={formatKes(stats!.totalRevenue)} icon={DollarSign} />
-          <SummaryCard title="Profit" value={formatKes(stats!.totalProfit)} icon={TrendingUp} />
-          <SummaryCard title="Expenses" value={formatKes(stats!.totalExpenses)} icon={Wallet} className="border-l-2 border-l-red-500" />
-          <SummaryCard title="Owed" value={formatKes(stats!.totalDebt)} icon={CircleAlert} />
+          <SummaryCard title="Revenue" value={formatKes(stats.totalRevenue)} icon={DollarSign} />
+          <SummaryCard title="Profit" value={formatKes(stats.totalProfit)} icon={TrendingUp} />
+          <SummaryCard title="Expenses" value={formatKes(stats.totalExpenses)} icon={Wallet} className="border-l-2 border-l-red-500" />
+          <SummaryCard title="Owed" value={formatKes(stats.totalDebt)} icon={CircleAlert} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-3 sm:gap-8">
