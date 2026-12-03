@@ -1,40 +1,34 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { 
-    Zap, 
     CircleCheckBig, 
-    Star, 
-    Package, 
-    Utensils, 
+    Sparkles, 
+    ArrowRight, 
     Smartphone,
-    Activity,
-    Sparkles,
-    ArrowRight,
-    ShieldCheck,
+    Package,
+    Utensils,
     Scissors,
     Wine,
-    Monitor,
-    Calculator,
-    Users,
+    Search,
     HardDrive,
-    GraduationCap,
-    Clock,
-    Wrench,
     BookOpen,
     Rocket,
-    Search
+    TriangleAlert,
+    CheckCircle
 } from 'lucide-react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import placeholderImages from '@/app/lib/placeholder-images.json';
 import { PRICING } from '@/lib/constants';
 
 export function LandingPage() {
+  const [showPaymentGuide, setShowPaymentGuide] = useState(false);
+
   const animations = {
     fadeIn: { 
         initial: { opacity: 0, y: 30 }, 
@@ -77,15 +71,15 @@ export function LandingPage() {
                     
                     <div className="p-6 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 shadow-xl max-w-xl mx-auto lg:mx-0 group hover:bg-white/15 transition-all">
                         <p className="text-base sm:text-lg text-foreground font-medium leading-relaxed opacity-90 text-shadow-sm">
-                            Stop losing money to stock shrinkage and manual errors. Shop Manager is the premium management system engineered for retailers in Nairobi and beyond, featuring seamless M-Pesa integration and high-speed hardware scanning.
+                            Stop losing money to stock shrinkage and manual errors. Shop Manager is the premium management system engineered for retailers in Nairobi and beyond.
                         </p>
                     </div>
 
                     <div className="flex flex-col sm:flex-row justify-center lg:justify-start gap-4 pt-4">
-                        <Button asChild className="h-14 px-10 font-bold text-base bg-[#eab308] text-black hover:bg-[#d9a307] hover:scale-105 rounded-2xl shadow-2xl transition-all border-none">
+                        <Button asChild className="h-14 px-10 font-bold text-base bg-[#eab308] text-black hover:bg-[#d9a307] rounded-2xl shadow-2xl border-none">
                             <Link href="/signup">Start Free Trial</Link>
                         </Button>
-                        <Button asChild variant="outline" className="h-14 px-10 font-bold text-base border-2 border-white/30 bg-white/10 backdrop-blur-md rounded-2xl hover:bg-white/20 hover:scale-105 transition-all shadow-xl text-foreground">
+                        <Button asChild variant="outline" className="h-14 px-10 font-bold text-base border-2 border-white/30 bg-white/10 backdrop-blur-md rounded-2xl shadow-xl text-foreground">
                             <Link href="/support/contact">Request Demo</Link>
                         </Button>
                     </div>
@@ -103,11 +97,8 @@ export function LandingPage() {
                     <img 
                       src={placeholderImages.branding.hero_pos.url} 
                       alt="Modern Business Hardware in Kenya" 
-                      className="rounded-[2rem] w-full h-auto object-cover aspect-[4/3] transition-transform duration-1000 group-hover:scale-105"
+                      className="rounded-[2rem] w-full h-auto object-cover aspect-[4/3]"
                     />
-                    <div className="absolute bottom-6 left-6 right-6 p-6 bg-black/85 backdrop-blur-2xl rounded-2xl border border-white/20 text-white shadow-2xl">
-                        <p className="text-sm font-bold opacity-100 tracking-tight text-shadow-sm">Local Support Active in Nairobi and Mombasa</p>
-                    </div>
                 </Card>
             </motion.div>
         </div>
@@ -124,56 +115,122 @@ export function LandingPage() {
                 </div>
             </motion.div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-                {PRICING.PLANS.map((plan, i) => (
+            <AnimatePresence mode="wait">
+                {!showPaymentGuide ? (
                     <motion.div 
-                        key={plan.id}
-                        className={cn(
-                            floatingGlass, 
-                            "p-8 sm:p-12 relative group hover:-translate-y-2 transition-all",
-                            i === 2 ? "border-t-8 border-t-[#eab308]" : "border-t-8 border-t-primary/20"
-                        )}
-                        initial={{ opacity: 0, y: 30 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: i * 0.1 }}
+                        key="plans"
+                        initial={{ opacity: 0, x: -20 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: 20 }}
+                        className="grid grid-cols-1 md:grid-cols-3 gap-8"
                     >
-                        <div className="space-y-6">
-                            <div className="space-y-2">
-                                <h3 className="text-xl font-black uppercase tracking-tighter">{plan.name}</h3>
-                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Valid for {plan.duration}</p>
-                            </div>
-
-                            <div className="flex items-end gap-1">
-                                <span className="text-4xl font-black tracking-tighter">KES {plan.price.toLocaleString()}</span>
-                                <span className="text-[10px] font-bold uppercase opacity-40 mb-1.5">/ One-time</span>
-                            </div>
-
-                            <div className="space-y-4 pt-4 border-t border-black/5">
-                                {[
-                                    'Full POS Access',
-                                    'Inventory & Stock Logs',
-                                    'M-Pesa Integration',
-                                    'Digital Receipts',
-                                    '7-Day Free Trial'
-                                ].map(f => (
-                                    <div key={f} className="flex items-center gap-3">
-                                        <div className="bg-green-500/10 p-1 rounded-full"><CircleCheckBig className="h-3 w-3 text-green-600" /></div>
-                                        <span className="text-[10px] font-bold uppercase tracking-tight opacity-70">{f}</span>
+                        {PRICING.PLANS.map((plan, i) => (
+                            <div 
+                                key={plan.id}
+                                className={cn(
+                                    floatingGlass, 
+                                    "p-8 sm:p-12 relative group hover:-translate-y-2 transition-all",
+                                    i === 2 ? "border-t-8 border-t-[#eab308]" : "border-t-8 border-t-primary/20"
+                                )}
+                            >
+                                <div className="space-y-6">
+                                    <div className="space-y-2">
+                                        <h3 className="text-xl font-black uppercase tracking-tighter">{plan.name}</h3>
+                                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Valid for {plan.duration}</p>
                                     </div>
-                                ))}
+
+                                    <div className="flex items-end gap-1">
+                                        <span className="text-4xl font-black tracking-tighter">KES {plan.price.toLocaleString()}</span>
+                                        <span className="text-[10px] font-bold uppercase opacity-40 mb-1.5">/ Sub</span>
+                                    </div>
+
+                                    <div className="space-y-4 pt-4 border-t border-black/5">
+                                        {[
+                                            'Full POS Access',
+                                            'Inventory & Stock Logs',
+                                            'M-Pesa Integration',
+                                            'Digital Receipts',
+                                            'Priority Support'
+                                        ].map(f => (
+                                            <div key={f} className="flex items-center gap-3">
+                                                <div className="bg-green-500/10 p-1 rounded-full"><CircleCheckBig className="h-3 w-3 text-green-600" /></div>
+                                                <span className="text-[10px] font-bold uppercase tracking-tight opacity-70">{f}</span>
+                                            </div>
+                                        ))}
+                                    </div>
+
+                                    <Button 
+                                        onClick={() => setShowPaymentGuide(true)}
+                                        className={cn(
+                                            "w-full h-12 text-[10px] font-black uppercase tracking-widest rounded-2xl shadow-xl",
+                                            i === 2 ? "bg-[#eab308] text-black hover:bg-[#d9a307]" : "bg-primary text-white"
+                                        )}
+                                    >
+                                        Activate Node
+                                    </Button>
+                                </div>
+                            </div>
+                        ))}
+                    </motion.div>
+                ) : (
+                    <motion.div 
+                        key="guide"
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        className={cn(floatingGlass, "max-w-3xl mx-auto p-12 space-y-10")}
+                    >
+                        <div className="text-center space-y-4">
+                            <div className="bg-green-500/10 p-4 rounded-full w-fit mx-auto mb-4">
+                                <Smartphone className="h-10 w-10 text-green-600" />
+                            </div>
+                            <h2 className="text-3xl font-black uppercase tracking-tighter">How to Settle Subscription</h2>
+                            <p className="text-muted-foreground text-sm font-medium">Follow these steps to activate your shop node instantly.</p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-6">
+                            <div className="space-y-6">
+                                <div className="space-y-2">
+                                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Step 1: Mobile Payment</p>
+                                    <div className="p-6 bg-white/5 border-2 border-black/5 rounded-3xl space-y-4 shadow-inner">
+                                        <div className="space-y-1">
+                                            <p className="text-xs font-bold uppercase opacity-40">M-Pesa Buy Goods</p>
+                                            <p className="text-4xl font-black tracking-tighter text-green-600">{PRICING.TILL_NUMBER}</p>
+                                        </div>
+                                        <div className="pt-4 border-t border-black/5">
+                                            <p className="text-[10px] font-bold text-muted-foreground leading-relaxed">
+                                                Enter the amount for your selected plan and complete the transaction on your phone.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div className="p-6 bg-red-50 border-2 border-dashed border-red-200 rounded-3xl text-center">
+                                    <TriangleAlert className="h-6 w-6 text-red-600 mx-auto mb-2" />
+                                    <p className="text-xs font-black uppercase text-red-700">We do not accept Cheque</p>
+                                </div>
                             </div>
 
-                            <Button asChild className={cn(
-                                "w-full h-12 text-[10px] font-black uppercase tracking-widest rounded-2xl shadow-xl transition-all",
-                                i === 2 ? "bg-[#eab308] text-black hover:bg-[#d9a307]" : "bg-primary text-white"
-                            )}>
-                                <Link href="/signup">Activate Node</Link>
-                            </Button>
+                            <div className="space-y-6">
+                                <div className="space-y-2">
+                                    <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest">Step 2: Activation</p>
+                                    <div className="p-6 bg-primary text-white rounded-3xl space-y-6 shadow-xl relative overflow-hidden">
+                                        <Rocket className="h-20 w-20 absolute -right-4 -bottom-4 opacity-10" />
+                                        <div className="space-y-2 relative z-10">
+                                            <div className="flex items-center gap-2"><CheckCircle className="h-4 w-4" /><p className="text-xs font-bold uppercase">Share Payment Receipt</p></div>
+                                            <p className="text-[10px] opacity-70 leading-relaxed">Send your M-Pesa confirmation and shop name to our support line for instant node clearance.</p>
+                                        </div>
+                                        <Button asChild variant="outline" className="w-full bg-white/10 border-white/20 hover:bg-white/20 text-white font-black uppercase text-[10px] rounded-xl h-12">
+                                            <Link href="https://wa.me/254758673616" target="_blank">Contact Support <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                                        </Button>
+                                    </div>
+                                </div>
+                                <Button variant="ghost" onClick={() => setShowPaymentGuide(false)} className="w-full font-bold uppercase text-[9px] tracking-widest">Back to Plans</Button>
+                            </div>
                         </div>
                     </motion.div>
-                ))}
-            </div>
+                )}
+            </AnimatePresence>
         </div>
       </section>
 
@@ -199,7 +256,7 @@ export function LandingPage() {
                         transition={{ delay: i * 0.1 }}
                     >
                         <div className="absolute -right-4 -top-4 text-8xl font-black text-primary/5 select-none">{i + 1}</div>
-                        <div className="bg-primary/5 p-4 rounded-2xl w-fit shadow-inner group-hover:bg-primary group-hover:text-white transition-all">
+                        <div className="bg-primary/5 p-4 rounded-2xl w-fit group-hover:bg-primary group-hover:text-white transition-all">
                             <step.icon className="h-6 w-6" />
                         </div>
                         <div className="space-y-2 relative z-10">
@@ -217,14 +274,14 @@ export function LandingPage() {
         <div className="max-w-7xl mx-auto space-y-16">
             <motion.div className="flex justify-center" {...animations.fadeIn}>
                 <div className={cn(floatingGlass, "p-10 text-center space-y-4 max-w-3xl")}>
-                    <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-shadow-md">Best Solutions for Every Kenyan Business</h2>
-                    <p className="text-muted-foreground font-medium max-w-2xl mx-auto opacity-80 text-shadow-sm">From boutiques in Westlands to restaurants in Mombasa, we tailor the management experience to your specific business model.</p>
+                    <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-shadow-md">Solutions for Every Business</h2>
+                    <p className="text-muted-foreground font-medium max-w-2xl mx-auto opacity-80">From boutiques to restaurants, we tailor the management experience to your model.</p>
                 </div>
             </motion.div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
                 {[
-                    { title: 'Restaurants & Bars', desc: 'Kitchen displays, tips management, table tracking, and M-Pesa checkout.', icon: Utensils, color: 'bg-orange-500' },
+                    { title: 'Restaurants & Bars', desc: 'Kitchen displays, table tracking, and M-Pesa checkout.', icon: Utensils, color: 'bg-orange-500' },
                     { title: 'Retail & Hardware', desc: 'Barcode scanning, bulk inventory imports, and category management.', icon: Package, color: 'bg-blue-600' },
                     { title: 'Salons & Spas', desc: 'Service menus, staff commission tracking, and customer visit history.', icon: Scissors, color: 'bg-purple-600' },
                     { title: 'Liquor Stores', desc: 'Fast inventory counts, cash controls, and strict employee permissions.', icon: Wine, color: 'bg-red-600' }
@@ -237,7 +294,7 @@ export function LandingPage() {
                         viewport={{ once: true }}
                         transition={{ delay: i * 0.1 }}
                     >
-                        <div className={cn("p-4 rounded-2xl w-fit shadow-xl group-hover:scale-110 transition-transform text-white", item.color)}>
+                        <div className={cn("p-4 rounded-2xl w-fit shadow-xl text-white", item.color)}>
                             <item.icon className="h-6 w-6 drop-shadow-md" />
                         </div>
                         <div className="space-y-2">
@@ -266,10 +323,10 @@ export function LandingPage() {
             </div>
             
             <div className="flex flex-col sm:flex-row justify-center gap-6">
-                <Button asChild size="lg" className="h-20 px-12 font-bold tracking-widest text-sm shadow-2xl bg-[#eab308] text-black hover:bg-[#d9a307] rounded-3xl hover:scale-105 transition-all border-none">
+                <Button asChild size="lg" className="h-20 px-12 font-bold tracking-widest text-sm shadow-2xl bg-[#eab308] text-black hover:bg-[#d9a307] rounded-3xl border-none">
                     <Link href="/signup">Setup My Shop</Link>
                 </Button>
-                <Button asChild variant="outline" size="lg" className="h-20 px-12 font-bold tracking-widest text-sm border-2 border-white/30 bg-white/10 backdrop-blur-md hover:bg-white/20 hover:scale-105 rounded-3xl transition-all shadow-2xl text-foreground">
+                <Button asChild variant="outline" size="lg" className="h-20 px-12 font-bold tracking-widest text-sm border-2 border-white/30 bg-white/10 backdrop-blur-md rounded-3xl shadow-2xl text-foreground">
                     <Link href="/support/contact">Talk to an Expert</Link>
                 </Button>
             </div>

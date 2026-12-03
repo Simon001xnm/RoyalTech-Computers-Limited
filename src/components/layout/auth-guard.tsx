@@ -5,76 +5,24 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarHeader, SidebarContent, SidebarFooter, SidebarTrigger } from '@/components/ui/sidebar';
 import { SidebarNav } from '@/components/layout/sidebar-nav';
-import { APP_NAME, PRICING } from '@/lib/constants';
+import { APP_NAME } from '@/lib/constants';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { LogOut, Building2, Sun, Moon, Wifi, WifiOff, Barcode, Shield, CreditCard, Zap, TriangleAlert, Settings, Lock } from 'lucide-react';
+import { LogOut, Building2, Sun, Moon, Wifi, WifiOff, Barcode, Shield, Settings, Zap } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { doc, updateDoc } from 'firebase/firestore';
+import { doc } from 'firebase/firestore';
 import type { User as AppUser, Company } from '@/types';
 import { logger } from '@/lib/logger';
 import { NotificationCenter } from '@/components/layout/notification-center';
 import { Input } from '../ui/input';
 import { cn } from '@/lib/utils';
-import { format, differenceInDays, parseISO } from 'date-fns';
 import { useSaaS } from '@/components/saas/saas-provider';
 import { Badge } from '../ui/badge';
 import { SubscriptionPaymentModal } from '@/components/saas/subscription-payment-modal';
 
 const AUTH_PATHS = ['/login', '/signup'];
 const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/legal'];
-
-/**
- * Real-time Trial Status for Header
- */
-function TrialStatus({ company, isSuperAdmin }: { company: Company | null | undefined, isSuperAdmin: boolean }) {
-    const [isPaymentOpen, setIsPaymentOpen] = useState(false);
-    
-    const isFree = company?.plan === 'free' && !isSuperAdmin;
-
-    if (!isFree) return null;
-
-    const trialDaysLeft = (() => {
-        if (!company?.createdAt) return PRICING.TRIAL_DAYS;
-        const daysPassed = differenceInDays(new Date(), parseISO(company.createdAt));
-        return Math.max(0, PRICING.TRIAL_DAYS - daysPassed);
-    })();
-
-    const isUrgent = trialDaysLeft <= 2;
-
-    return (
-        <>
-            <div className="flex items-center gap-2">
-                <Badge 
-                    variant="outline" 
-                    className={cn(
-                        "h-8 px-3 font-black uppercase text-[8px] sm:text-[10px] tracking-widest border-2 flex items-center gap-2",
-                        isUrgent ? "border-red-500 bg-red-50 text-red-700 animate-pulse" : "border-yellow-500 bg-yellow-50 text-yellow-700"
-                    )}
-                >
-                    <Zap className="h-3 w-3 fill-current" />
-                    {trialDaysLeft} Days Left
-                </Badge>
-                <Button 
-                    size="sm" 
-                    onClick={() => setIsPaymentOpen(true)}
-                    className="h-8 px-4 font-black uppercase text-[9px] tracking-widest shadow-lg border-none rounded-xl bg-green-600 hover:bg-green-700 text-white"
-                >
-                    <CreditCard className="h-3 w-3 mr-1.5" />
-                    Pay Now
-                </Button>
-            </div>
-
-            <SubscriptionPaymentModal 
-                open={isPaymentOpen} 
-                onClose={() => setIsPaymentOpen(false)} 
-                shopName={company?.name || 'My Shop'} 
-                allowClose={true}
-            />
-        </>
-    );
-}
 
 function ScannerStatus() {
     const [isConnected, setIsConnected] = useState(false);
@@ -145,11 +93,11 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
     const auth = useAuth();
     const [isDark, setIsDark] = useState(false);
     const [barcodeBuffer, setBarcodeBuffer] = useState("");
-    const [forceShowWall, setForceShowWall] = useState(false);
+    const [forceShowWall, setForceShowWall] = useState(true);
 
     const isSuperAdmin = userProfile?.role === 'super_admin';
-    const isUnpaidPlan = company?.plan === 'free' || !company?.plan;
-    const shouldBlockEverything = isUnpaidPlan && !isSuperAdmin;
+    // UNIVERSAL LOCK: Apply to everyone except super_admin
+    const shouldBlockEverything = !isSuperAdmin;
 
     useEffect(() => {
         const saved = localStorage.getItem('rcl_theme');
@@ -166,39 +114,23 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
         }
     }, [auth, user?.email]);
 
-    /**
-     * STRIKE SYSTEM: 
-     * If the user is unpaid, any click anywhere on the system (except logout)
-     * will trigger the mandatory payment wall.
-     */
     const handleShieldedInteraction = (e: React.MouseEvent) => {
         if (!shouldBlockEverything) return;
-
-        // Allow clicking the logout button/profile trigger specifically
         const target = e.target as HTMLElement;
         if (target.closest('[data-logout-btn]') || target.closest('[data-profile-trigger]')) {
             return;
         }
-
         e.preventDefault();
         e.stopPropagation();
         setForceShowWall(true);
     };
 
   return (
-    <div 
-        className="min-h-screen relative" 
-        onClickCapture={handleShieldedInteraction}
-    >
+    <div className="min-h-screen relative" onClickCapture={handleShieldedInteraction}>
         <SidebarProvider defaultOpen={false}>
         <Sidebar variant="sidebar" collapsible="icon" className="bg-transparent border-none no-print group-data-[side=left]:ml-4 group-data-[side=left]:my-4 z-40 hidden md:flex">
             <div className="flex flex-col h-full bg-sidebar rounded-[2.5rem] shadow-2xl border border-sidebar-border overflow-hidden">
                 <SidebarHeader className="p-6 pb-2 space-y-4 group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:pb-4">
-                    <div className="flex gap-1.5 px-2 group-data-[collapsible=icon]:hidden">
-                        <div className="w-2.5 h-2.5 rounded-full bg-red-500/80" />
-                        <div className="w-2.5 h-2.5 rounded-full bg-yellow-500/80" />
-                        <div className="w-2.5 h-2.5 rounded-full bg-green-500/80" />
-                    </div>
                     <div className="flex items-center gap-3 px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
                         <div className="h-10 w-10 shrink-0 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20 overflow-hidden shadow-sm">
                             {isSuperAdmin ? <Zap className="h-5 w-5 text-primary" /> : company?.logoUrl ? <img src={company.logoUrl} className="h-full w-full object-contain p-1" alt="Logo" /> : <Building2 className="h-5 w-5 text-primary" />}
@@ -212,11 +144,6 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
                     <SidebarNav />
                 </SidebarContent>
                 <SidebarFooter className="p-6 space-y-4 group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:pb-6 group-data-[collapsible=icon]:items-center mt-auto border-t border-white/5 bg-sidebar">
-                    <div className="flex justify-center group-data-[collapsible=icon]:pb-2">
-                        <button onClick={() => setIsDark(!isDark)} className="h-10 w-10 rounded-xl transition-all hover:bg-muted/50 flex items-center justify-center">
-                            {isDark ? <Sun className="h-5 w-5 text-yellow-500" /> : <Moon className="h-5 w-5 text-primary" />}
-                        </button>
-                    </div>
                     <Button variant="ghost" size="icon" className="h-8 w-8 mx-auto text-muted-foreground hover:text-destructive" onClick={handleLogout} data-logout-btn>
                         <LogOut className="h-4 w-4" />
                     </Button>
@@ -245,7 +172,6 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
             </div>
             
             <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
-                <TrialStatus company={company} isSuperAdmin={isSuperAdmin} />
                 <NotificationCenter />
                 {user && (
                 <DropdownMenu>
@@ -286,9 +212,8 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
 
             <main className="flex-1 p-1 sm:p-4 lg:p-8 overflow-x-hidden relative">
                 {children}
-                {/* GLOBAL INTERACTION SHIELD OVERLAY */}
                 {shouldBlockEverything && (
-                    <div className="absolute inset-0 z-[100] cursor-not-allowed" title="Subscription Required" />
+                    <div className="absolute inset-0 z-[100] cursor-not-allowed bg-transparent" />
                 )}
             </main>
             
