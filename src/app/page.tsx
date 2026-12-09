@@ -148,6 +148,11 @@ function DashboardPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const userProfileRef = useMemoFirebase(() => user ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<AppUser>(userProfileRef);
 
@@ -187,6 +192,8 @@ function DashboardPage() {
 
   const companyRef = useMemoFirebase(() => tenant?.id ? doc(firestore, 'companies', tenant.id) : null, [firestore, tenant?.id]);
   const { data: workspaceProfile } = useDoc(companyRef);
+
+  const isGlobalLoading = salesLoading || stockLoading || expLoading || docsLoading || isProfileLoading;
 
   const lowStockCount = useMemo(() => assets ? assets.filter(a => a.status === 'Available' && a.currentStock <= (a.minStock || 5)).length : 0, [assets]);
 
@@ -293,26 +300,15 @@ function DashboardPage() {
   const activityTable = useReactTable({ data: stats?.items || [], columns: tableColumns, state: { pagination }, onPaginationChange: setPagination, getCoreRowModel: getCoreRowModel(), getPaginationRowModel: getPaginationRowModel() });
   const formatKes = (val: number) => new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES', maximumFractionDigits: 0 }).format(val);
 
-  if (salesLoading || stockLoading || expLoading || docsLoading || isProfileLoading) return null;
-  if (!stats) return (<div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white">
-            <div className="relative h-20 w-20 sm:h-24 sm:w-24">
-                <div className="absolute inset-0 border-4 border-white/10 rounded-full" />
-                <div className="absolute inset-0 border-4 border-t-white rounded-full animate-spin shadow-[0_0_15px_rgba(255,255,255,0.5)]" />
-                <div className="absolute inset-0 flex items-center justify-center">
-                    <Zap className="h-6 w-6 sm:h-8 sm:w-8 text-white fill-white animate-pulse drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
-                </div>
-            </div>
-        </div>);
-
   return (
     <div className="space-y-4 sm:space-y-6 px-1 sm:px-0 max-w-[1600px] mx-auto overflow-x-hidden">
       <PageHeader title={`Hello, ${userProfile?.name?.split(' ')[0] || 'Partner'}`} />
       
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-6">
-          <SummaryCard title="Revenue" value={formatKes(stats.totalRevenue)} icon={DollarSign} />
-          <SummaryCard title="Profit" value={formatKes(stats.totalProfit)} icon={TrendingUp} />
-          <SummaryCard title="Expenses" value={formatKes(stats.totalExpenses)} icon={Wallet} className="border-l-2 border-l-red-500" />
-          <SummaryCard title="Owed" value={formatKes(stats.totalDebt)} icon={CircleAlert} />
+          <SummaryCard title="Revenue" value={stats ? formatKes(stats.totalRevenue) : '...'} icon={DollarSign} />
+          <SummaryCard title="Profit" value={stats ? formatKes(stats.totalProfit) : '...'} icon={TrendingUp} />
+          <SummaryCard title="Expenses" value={stats ? formatKes(stats.totalExpenses) : '...'} icon={Wallet} className="border-l-2 border-l-red-500" />
+          <SummaryCard title="Owed" value={stats ? formatKes(stats.totalDebt) : '...'} icon={CircleAlert} />
           <SummaryCard title="Low Stock" value={lowStockCount} icon={Package} className={cn("transition-all", lowStockCount > 0 ? "border-l-4 border-l-red-600 bg-red-50/50" : "")} description={lowStockCount > 0 ? "Items need restock" : "Inventory healthy"} />
       </div>
 
@@ -328,23 +324,27 @@ function DashboardPage() {
                 </CardHeader>
                 <CardContent className="p-0 flex-grow">
                     <div className="h-[250px] sm:h-[400px] w-full px-2">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <AreaChart data={performanceStats} margin={{ top: 20, right: 10, left: -30, bottom: 0 }}>
-                                <defs>
-                                    <linearGradient id="colorRev" x1="0" x1="0" x2="0" y2="1">
-                                        <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.2}/>
-                                        <stop offset="95%" stopColor="#4f46e5" stopOpacity={0}/>
-                                    </linearGradient>
-                                </defs>
-                                <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.05} />
-                                <XAxis dataKey="name" fontSize={8} axisLine={false} tickLine={false} />
-                                <YAxis fontSize={8} axisLine={false} tickLine={false} />
-                                <Tooltip contentStyle={{ borderRadius: '8px', fontSize: '9px' }} />
-                                <Area type="monotone" dataKey="Revenue" stroke="#4f46e5" fillOpacity={1} fill="url(#colorRev)" strokeWidth={2}>
-                                    <LabelList dataKey="Revenue" content={PriceRibbon} />
-                                </Area>
-                            </AreaChart>
-                        </ResponsiveContainer>
+                        {mounted ? (
+                            <ResponsiveContainer width="100%" height="100%">
+                                <AreaChart data={performanceStats} margin={{ top: 20, right: 10, left: -30, bottom: 0 }}>
+                                    <defs>
+                                        <linearGradient id="colorRev" x1="0" x1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.2}/>
+                                            <stop offset="95%" stopColor="#4f46e5" stopOpacity={0}/>
+                                        </linearGradient>
+                                    </defs>
+                                    <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.05} />
+                                    <XAxis dataKey="name" fontSize={8} axisLine={false} tickLine={false} />
+                                    <YAxis fontSize={8} axisLine={false} tickLine={false} />
+                                    <Tooltip contentStyle={{ borderRadius: '8px', fontSize: '9px' }} />
+                                    <Area type="monotone" dataKey="Revenue" stroke="#4f46e5" fillOpacity={1} fill="url(#colorRev)" strokeWidth={2}>
+                                        <LabelList dataKey="Revenue" content={PriceRibbon} />
+                                    </Area>
+                                </AreaChart>
+                            </ResponsiveContainer>
+                        ) : (
+                            <div className="h-full w-full flex items-center justify-center opacity-20"><Loader2 className="h-8 w-8 animate-spin" /></div>
+                        )}
                     </div>
                 </CardContent>
             </Card>
@@ -459,22 +459,29 @@ function DashboardPage() {
                     </div>
                 </CardHeader>
                 <CardContent className="p-0 overflow-x-auto">
-                    <Table>
-                        <TableHeader className="bg-muted/10">
-                            <TableRow className="hover:bg-transparent">
-                                {activityTable.getHeaderGroups().length > 0 && activityTable.getHeaderGroups()[0].headers.map(h => (
-                                    <TableHead key={h.id} className="text-[8px] font-bold py-2 px-3">{flexRender(h.column.columnDef.header, h.getContext())}</TableHead>
-                                ))}
-                            </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                            {activityTable.getRowModel().rows.map(row => (
-                                <TableRow key={row.id} className="h-10 border-b hover:bg-muted/5 transition-colors">
-                                    {row.getVisibleCells().map(cell => (<TableCell key={cell.id} className="py-1 px-3">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>))}
+                    {isGlobalLoading ? (
+                        <div className="p-20 text-center animate-pulse font-black uppercase text-[10px] tracking-widest opacity-20">Refreshing Log...</div>
+                    ) : (
+                        <Table>
+                            <TableHeader className="bg-muted/10">
+                                <TableRow className="hover:bg-transparent">
+                                    {activityTable.getHeaderGroups().length > 0 && activityTable.getHeaderGroups()[0].headers.map(h => (
+                                        <TableHead key={h.id} className="text-[8px] font-bold py-2 px-3">{flexRender(h.column.columnDef.header, h.getContext())}</TableHead>
+                                    ))}
                                 </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
+                            </TableHeader>
+                            <TableBody>
+                                {activityTable.getRowModel().rows.map(row => (
+                                    <TableRow key={row.id} className="h-10 border-b hover:bg-muted/5 transition-colors">
+                                        {row.getVisibleCells().map(cell => (<TableCell key={cell.id} className="py-1 px-3">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>))}
+                                    </TableRow>
+                                ))}
+                                {activityTable.getRowModel().rows.length === 0 && (
+                                    <TableRow><TableCell colSpan={tableColumns.length} className="h-32 text-center opacity-30 font-black uppercase text-[10px]">No records found</TableCell></TableRow>
+                                )}
+                            </TableBody>
+                        </Table>
+                    )}
                     <DataTablePagination table={activityTable} />
                 </CardContent>
             </Card>
