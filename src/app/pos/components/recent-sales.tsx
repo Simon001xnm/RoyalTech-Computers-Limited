@@ -13,6 +13,7 @@ import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@
 import { collection, query, where, doc, writeBatch, getDocs, addDoc } from 'firebase/firestore';
 import { ReceiptPdf } from '@/app/documents/components/pdfs/receipt-pdf';
 import { ThermalReceiptPdf } from '@/app/documents/components/pdfs/thermal-receipt-pdf';
+import { DeliveryNotePdf } from '@/app/documents/components/pdfs/delivery-note-pdf';
 import { Input } from '@/components/ui/input';
 import { Search, Loader2 } from 'lucide-react';
 import { format, parseISO } from 'date-fns';
@@ -27,7 +28,8 @@ interface RecentSalesProps {
 const TYPE_INITIALS: Record<string, string> = {
     'Invoice': 'INV',
     'Receipt': 'RCT',
-    'Quotation': 'QTN'
+    'Quotation': 'QTN',
+    'DeliveryNote': 'DLV'
 };
 
 export function RecentSales({ onViewReceipt }: RecentSalesProps) {
@@ -44,7 +46,7 @@ export function RecentSales({ onViewReceipt }: RecentSalesProps) {
     const [pagination, setPagination] = useState<PaginationState>({ pageIndex: 0, pageSize: 10 });
     const [isExporting, setIsExporting] = useState(false);
     const [exportDoc, setExportDoc] = useState<AppDocument | null>(null);
-    const [exportType, setExportType] = useState<'A4' | 'Thermal'>('A4');
+    const [exportType, setExportType] = useState<'A4' | 'Thermal' | 'Delivery'>('A4');
     const [docToDelete, setDocToDelete] = useState<AppDocument | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
 
@@ -53,7 +55,7 @@ export function RecentSales({ onViewReceipt }: RecentSalesProps) {
         return query(
             collection(firestore, 'documents'), 
             where('tenantId', '==', tenant.id),
-            where('type', 'in', ['Receipt', 'Invoice', 'Quotation'])
+            where('type', 'in', ['Receipt', 'Invoice', 'Quotation', 'DeliveryNote'])
         );
     }, [firestore, tenant?.id]);
     
@@ -80,7 +82,7 @@ export function RecentSales({ onViewReceipt }: RecentSalesProps) {
         return results;
     }, [rawDocs, searchTerm]);
     
-    const handleDownloadPdf = async (docToDownload: AppDocument, type: 'A4' | 'Thermal' = 'A4') => {
+    const handleDownloadPdf = async (docToDownload: AppDocument, type: 'A4' | 'Thermal' | 'Delivery' = 'A4') => {
         setIsExporting(true);
         setExportType(type);
         const { default: html2canvas } = await import('html2canvas');
@@ -88,7 +90,7 @@ export function RecentSales({ onViewReceipt }: RecentSalesProps) {
 
         try {
             setExportDoc(docToDownload);
-            await new Promise(r => setTimeout(r, 800));
+            await new Promise(r => setTimeout(r, 1200));
 
             const element = document.getElementById('recent-sale-export-target');
             if (!element) throw new Error("Export target not found");
@@ -118,23 +120,46 @@ export function RecentSales({ onViewReceipt }: RecentSalesProps) {
             const initials = TYPE_INITIALS[docToDownload.type] || 'DOC';
             pdf.save(`${initials}_${(docToDownload.relatedTo || 'VAL').slice(0, 3).toUpperCase()}.pdf`);
             
-            // LOG DOWNLOAD FOR MASTER AUDIT
-            await addDoc(collection(firestore, 'platform_logs'), {
-                timestamp: new Date().toISOString(),
-                level: 'business',
-                module: 'POS',
-                event: `Document Downloaded: ${docToDownload.title}`,
-                userId: user?.uid,
-                tenantId: tenant?.id,
-                metadata: { type: docToDownload.type, exportType: type }
-            });
-
             toast({ title: "Document Saved" });
         } catch (e) {
             toast({ variant: 'destructive', title: "Export Failed" });
         } finally {
             setIsExporting(false);
             setExportDoc(null);
+        }
+    };
+
+    const handleGenerateDelivery = async (originDoc: AppDocument) => {
+        if (!tenant || !user) return;
+        setIsExporting(true);
+        try {
+            const timestamp = new Date().toISOString();
+            const typeCount = rawDocs?.filter(d => d.type === 'DeliveryNote').length || 0;
+            const docTitle = `Delivery Note #${String(typeCount + 1).padStart(3, '0')}`;
+            
+            const deliveryData = {
+                ...originDoc.data,
+                type: 'DeliveryNote',
+                title: docTitle,
+                generatedDate: timestamp
+            };
+
+            await addDoc(collection(firestore, 'documents'), {
+                tenantId: tenant.id,
+                type: 'DeliveryNote',
+                title: docTitle,
+                generatedDate: timestamp,
+                relatedTo: originDoc.relatedTo,
+                data: deliveryData,
+                createdAt: timestamp,
+                createdBy: { uid: user.uid, name: user.displayName || 'User' }
+            });
+
+            toast({ title: "Dispatch Note Created" });
+        } catch (e) {
+            toast({ variant: 'destructive', title: "Dispatch Failed" });
+        } finally {
+            setIsExporting(false);
         }
     };
 
@@ -164,7 +189,13 @@ export function RecentSales({ onViewReceipt }: RecentSalesProps) {
         }
     };
 
-    const saleColumnActions: SaleColumnActions = { onView: onViewReceipt, onWhatsApp: handleShareWhatsApp, onDownload: handleDownloadPdf, onDelete: isAdmin ? (d) => setDocToDelete(d) : undefined };
+    const saleColumnActions: SaleColumnActions = { 
+        onView: onViewReceipt, 
+        onWhatsApp: handleShareWhatsApp, 
+        onDownload: handleDownloadPdf, 
+        onGenerateDelivery: handleGenerateDelivery,
+        onDelete: isAdmin ? (d) => setDocToDelete(d) : undefined 
+    };
     const saleColumns = useMemo<ColumnDef<AppDocument>[]>(() => getSaleColumns(saleColumnActions), [saleColumnActions]);
     const salesTable = useReactTable({ data: filteredDocs, columns: saleColumns, state: { pagination }, onPaginationChange: setPagination, getCoreRowModel: getCoreRowModel(), getPaginationRowModel: getPaginationRowModel() });
 
@@ -183,7 +214,11 @@ export function RecentSales({ onViewReceipt }: RecentSalesProps) {
                 )}
                 <div className="fixed left-[-9999px] top-0 pointer-events-none overflow-visible">
                     <div id="recent-sale-export-target" className="bg-white inline-block h-fit" style={{ width: exportType === 'Thermal' ? '80mm' : '210mm' }}>
-                        {exportDoc && (exportType === 'Thermal' ? <ThermalReceiptPdf document={exportDoc} /> : <ReceiptPdf document={exportDoc} />)}
+                        {exportDoc && (
+                            exportType === 'Thermal' ? <ThermalReceiptPdf document={exportDoc} /> : 
+                            exportType === 'Delivery' ? <DeliveryNotePdf document={exportDoc} /> :
+                            <ReceiptPdf document={exportDoc} />
+                        )}
                     </div>
                 </div>
             </CardContent>

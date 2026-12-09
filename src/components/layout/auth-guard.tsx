@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
@@ -10,7 +9,7 @@ import { APP_NAME } from '@/lib/constants';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { LogOut, Building2, Wifi, WifiOff, Barcode, Shield, Settings, Zap } from 'lucide-react';
+import { LogOut, Building2, Wifi, WifiOff, Barcode, Shield, Settings, Zap, Clock } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { doc, collection, query, where, addDoc, getDocs, limit } from 'firebase/firestore';
 import type { User as AppUser, Company, Asset, Sale } from '@/types';
@@ -73,6 +72,7 @@ function ScannerStatus() {
 
 /**
  * useSystemIntelligence: Background hook to check for Low Stock and Aging Debt.
+ * Strict Limit: Exactly 1 notification per account (for debt) or product (for stock).
  */
 function useSystemIntelligence(tenantId?: string | null) {
   const firestore = useFirestore();
@@ -97,22 +97,25 @@ function useSystemIntelligence(tenantId?: string | null) {
         const timestamp = new Date().toISOString();
         const monthStart = startOfMonth(new Date());
 
-        // 1. Check Low Stock
+        // 1. Check Low Stock (Max 1 per Item)
         for (const asset of assets) {
             const threshold = asset.minStock || 5;
             if (asset.currentStock < threshold && asset.status === 'Available') {
-                const subject = `URGENT: Low Stock Alert`;
-                const message = `The item "${asset.model}" has fallen below the threshold. Current quantity: ${asset.currentStock}. Please restock.`;
-                
                 const notifRef = collection(firestore, 'notifications');
-                const q = query(notifRef, where('tenantId', '==', tenantId), where('subject', '==', subject), where('read', '==', false), limit(1));
+                // Check if ANY notification exists for this item already
+                const q = query(
+                    notifRef, 
+                    where('tenantId', '==', tenantId), 
+                    where('metadata.itemId', '==', asset.id),
+                    limit(1)
+                );
                 const snap = await getDocs(q);
                 
                 if (snap.empty) {
                     await addDoc(notifRef, {
                         tenantId,
-                        subject,
-                        message,
+                        subject: `URGENT: Low Stock Alert`,
+                        message: `The item "${asset.model}" has fallen below the threshold. Current quantity: ${asset.currentStock}. Please restock.`,
                         priority: 'alert',
                         read: false,
                         createdAt: timestamp,
@@ -123,32 +126,40 @@ function useSystemIntelligence(tenantId?: string | null) {
             }
         }
 
-        // 2. Check Aging Debt (Carry over from previous months)
+        // 2. Check Aging Debt (Max 1 per Customer Account)
+        const customersWithDebtAlerts = new Set<string>();
         for (const sale of unpaidSales) {
             const saleDate = parseISO(sale.date);
             if (isBefore(saleDate, monthStart)) {
-                const subject = `Account Audit: Aging Debt`;
-                const message = `Transaction ${sale.invoiceNumber} for ${sale.customerName} has an outstanding balance of KES ${sale.balance.toLocaleString()} carried over from a previous month. Click to view account.`;
+                // If we've already decided to alert for this customer in this pass, skip
+                if (customersWithDebtAlerts.has(sale.customerId)) continue;
 
                 const notifRef = collection(firestore, 'notifications');
-                const q = query(notifRef, where('tenantId', '==', tenantId), where('subject', '==', subject), where('read', '==', false), limit(1));
+                // Check if ANY notification exists for this CUSTOMER's debt already
+                const q = query(
+                    notifRef, 
+                    where('tenantId', '==', tenantId), 
+                    where('metadata.customerId', '==', sale.customerId),
+                    where('metadata.type', '==', 'aging_debt'),
+                    limit(1)
+                );
                 const snap = await getDocs(q);
 
                 if (snap.empty) {
                     await addDoc(notifRef, {
                         tenantId,
-                        subject,
-                        message,
+                        subject: `Account Audit: Aging Debt`,
+                        message: `Account "${sale.customerName}" has an outstanding balance of KES ${sale.balance.toLocaleString()} carried over from a previous month. Click to view account.`,
                         priority: 'important',
                         read: false,
                         createdAt: timestamp,
                         targetUserId: 'all',
                         metadata: { 
                             type: 'aging_debt', 
-                            customerId: sale.customerId,
-                            saleId: sale.id 
+                            customerId: sale.customerId
                         }
                     });
+                    customersWithDebtAlerts.add(sale.customerId);
                 }
             }
         }
@@ -220,7 +231,7 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
     >
         <SidebarProvider defaultOpen={false}>
         <Sidebar variant="sidebar" collapsible="icon" className="bg-transparent border-none no-print group-data-[side=left]:ml-4 group-data-[side=left]:my-4 z-40 hidden md:flex">
-            <div className="flex flex-col h-full bg-sidebar rounded-[2.5rem] shadow-2xl border border-sidebar-border overflow-hidden">
+            <div className="flex flex-col h-full bg-sidebar rounded-[2.5rem] shadow-2xl border-sidebar-border overflow-hidden">
                 <SidebarHeader className="p-6 pb-2 space-y-4 group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:pb-4">
                     <div className="flex items-center gap-3 px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
                         <div className="h-10 w-10 shrink-0 bg-primary/10 rounded-xl flex items-center justify-center border border-primary/20 overflow-hidden shadow-sm">
