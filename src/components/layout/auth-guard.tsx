@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
@@ -326,8 +325,9 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
                     <DropdownMenuContent className="w-56" align="end" forceMount>
                     <DropdownMenuLabel className="font-normal">
                         <div className="flex flex-col space-y-1">
-                        <p className="text-[10px] font-black uppercase tracking-widest text-primary">{isSuperAdmin ? "Platform Controller" : "Current System"}</p>
-                        <p className="text-xs font-black uppercase tracking-tight leading-none truncate">{isSuperAdmin ? "Business Hub" : (company?.name || 'My Shop')}</p>
+                            <p className="text-xs font-black uppercase tracking-tight leading-none truncate pt-1">
+                                {isSuperAdmin ? "Business Hub Manager" : (company?.name || 'Workspace Account')}
+                            </p>
                         </div>
                     </DropdownMenuLabel>
                     <DropdownMenuSeparator />
