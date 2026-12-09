@@ -1,194 +1,250 @@
+
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
 import { 
-    CircleCheckBig, 
-    Sparkles, 
     ArrowRight, 
-    Smartphone,
-    Package,
-    Utensils,
-    Monitor,
-    CreditCard,
-    Zap,
-    Search,
-    HardDrive,
-    BookOpen,
-    Rocket,
-    TriangleAlert,
-    CheckCircle,
-    Mail,
-    MessageCircle,
-    Building2,
-    Globe,
-    Fingerprint
+    Zap, 
+    MousePointer2, 
+    Layers, 
+    Rocket, 
+    Layout, 
+    Compass, 
+    Calendar,
+    Mail
 } from 'lucide-react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
-import { PRICING } from '@/lib/constants';
-import { useSearchParams } from 'next/navigation';
+import placeholderImages from '@/app/lib/placeholder-images.json';
 
 export function LandingPage() {
-  const searchParams = useSearchParams();
-  const [showPaymentGuide, setShowPaymentGuide] = useState(false);
-
-  useEffect(() => {
-      if (searchParams.get('showGuide') === 'true') {
-          setShowPaymentGuide(true);
-      }
-  }, [searchParams]);
-
   const animations = {
     fadeIn: { 
         initial: { opacity: 0, y: 30 }, 
         whileInView: { opacity: 1, y: 0 }, 
-        viewport: { once: true, margin: "-100px" }, 
+        viewport: { once: true }, 
         transition: { duration: 0.8, ease: "easeOut" } 
     }
   };
 
-  const floatingGlass = "bg-white/80 dark:bg-black/80 backdrop-blur-2xl border border-white/20 dark:border-white/10 shadow-2xl rounded-[2.5rem]";
-
-  const installationSteps = [
-    { title: 'Fintech Audit', desc: 'We analyze your volume needs and hardware compatibility for the 2026 rollout.', icon: Search },
-    { title: 'Node Deployment', desc: 'Engineer-led initialization of your secure business storage and card hub.', icon: HardDrive },
-    { title: 'Scale Training', desc: 'On-site training for high-volume POS and Mastercard settlement processing.', icon: BookOpen },
-    { title: 'Gateway Handover', desc: 'Your shop goes live with 24/7 priority SRE support active.', icon: Rocket }
-  ];
-
   return (
-    <div className="space-y-12 sm:space-y-32 pb-20 overflow-x-hidden">
+    <div className="space-y-32 sm:space-y-48 pb-20">
       
       {/* HERO SECTION */}
-      <section className="relative px-6 pt-10 sm:pt-24">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20 items-center">
+      <section className="px-6 pt-20">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-[45%_55%] gap-12 items-center">
             <motion.div 
-                className="space-y-10 text-center lg:text-left z-10"
-                initial={{ opacity: 0, x: -50 }}
+                className="space-y-8"
+                initial={{ opacity: 0, x: -30 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ duration: 1 }}
+                transition={{ duration: 0.8 }}
             >
-                <div className="space-y-8">
-                    <div className="inline-flex items-center gap-2 bg-secondary text-white px-5 py-2 rounded-full shadow-2xl mx-auto lg:mx-0 ring-4 ring-secondary/20">
-                        <Zap className="h-4 w-4 fill-white" />
-                        <span className="text-[11px] font-black tracking-[0.2em] uppercase">Scale Phase 2.0</span>
-                    </div>
-                    <h1 className="text-4xl sm:text-5xl lg:text-7xl font-black tracking-tight leading-[1.1]">
-                        The Fintech <br /> 
-                        <span className="text-secondary">Standard for Kenya.</span>
-                    </h1>
-                    
-                    <p className="text-lg sm:text-xl text-muted-foreground font-medium leading-relaxed max-w-xl mx-auto lg:mx-0 opacity-80">
-                        Supplying 350,000+ high-fidelity POS nodes. Integrated Mastercard issuance and agency banking for 256,000+ businesses across East Africa.
-                    </p>
-
-                    <div className="flex flex-col sm:flex-row justify-center lg:justify-start gap-5 pt-4">
-                        <Button asChild className="h-16 px-12 font-black text-xs uppercase tracking-widest bg-secondary text-white hover:bg-secondary/90 rounded-2xl shadow-[0_20px_40px_rgba(var(--secondary),0.3)] border-none transition-all active:scale-95">
-                            <Link href="/signup">Join the Ecosystem</Link>
-                        </Button>
-                        <Button asChild variant="outline" className="h-16 px-12 font-black text-xs uppercase tracking-widest border-2 border-primary/10 bg-white/50 backdrop-blur-md rounded-2xl shadow-xl text-foreground">
-                            <Link href="/solutions/fintech">View Fintech Specs</Link>
-                        </Button>
-                    </div>
+                <p className="text-[#3f48cc] text-[11px] font-black tracking-[0.2em] uppercase">A software & saas development studio</p>
+                <h1 className="text-5xl sm:text-7xl font-bold tracking-tight leading-[1.05] text-black">
+                    Software for the way you work
+                </h1>
+                <p className="text-lg text-gray-600 font-medium leading-relaxed max-w-lg">
+                    We design, build and scale custom software and SaaS products that turn ideas into lasting, everyday value.
+                </p>
+                <div className="flex gap-4 pt-2">
+                    <Button className="h-14 px-8 rounded-full bg-[#3f48cc] text-white hover:bg-[#353da6] font-bold text-sm gap-2 group">
+                        Start a project <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+                    </Button>
+                    <Button variant="outline" className="h-14 px-8 rounded-full border-gray-200 text-gray-700 font-bold text-sm bg-white/50 backdrop-blur-sm">
+                        See our work
+                    </Button>
+                </div>
+                <div className="flex flex-wrap gap-8 pt-8 opacity-40">
+                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><Zap className="h-4 w-4" /> Product strategy</div>
+                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><Layers className="h-4 w-4" /> Design & build</div>
+                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><Rocket className="h-4 w-4" /> Launch & scale</div>
                 </div>
             </motion.div>
-            
+
             <motion.div 
-                className="relative"
-                initial={{ opacity: 0, scale: 0.9, rotate: 2 }}
-                animate={{ opacity: 1, scale: 1, rotate: 0 }}
-                transition={{ duration: 1.2, delay: 0.2 }}
+                className="relative hidden lg:block"
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 1 }}
             >
-                <div className="absolute -inset-20 bg-secondary/20 rounded-full blur-[150px] opacity-30 animate-pulse" />
-                <Card className={cn(floatingGlass, "p-10 relative z-10 overflow-hidden ring-4 ring-white/30 shadow-[0_60px_100px_rgba(0,0,0,0.2)]")}>
-                    <div className="space-y-12">
-                        <div className="flex justify-between items-center">
-                            <Globe className="h-10 w-10 text-secondary" />
-                            <Badge className="bg-secondary/10 text-secondary font-black text-[10px] px-4 py-1 h-7 border-none">Global Gateway</Badge>
+                {/* Layered UI Simulation */}
+                <div className="relative aspect-[4/3] w-full">
+                    {/* Main UI Card */}
+                    <div className="absolute top-0 right-0 w-[90%] bg-white rounded-3xl shadow-[0_40px_100px_rgba(0,0,0,0.12)] p-1 overflow-hidden ring-1 ring-black/5">
+                        <img 
+                          src={placeholderImages.branding.hero_ui_main.url} 
+                          alt="Interface mockup" 
+                          className="w-full h-full object-cover rounded-[20px]"
+                          data-ai-hint="software dashboard"
+                        />
+                    </div>
+                    {/* Floating Component 1 */}
+                    <div className="absolute top-1/4 -left-10 w-[240px] bg-white rounded-2xl shadow-2xl p-4 ring-1 ring-black/5 animate-bounce-slow">
+                        <div className="flex items-center gap-3 mb-4">
+                            <div className="w-8 h-8 rounded-lg bg-[#3f48cc]/10 flex items-center justify-center text-[#3f48cc]"><Calendar className="h-4 w-4" /></div>
+                            <span className="font-bold text-sm">Scheduling</span>
                         </div>
-                        <div className="space-y-4">
-                            <h3 className="text-3xl font-black uppercase tracking-tighter">Unified Banking Hub</h3>
-                            <p className="text-sm font-medium text-muted-foreground leading-relaxed">Processing live Mastercard settlements and mobile-money reconciliations across 256,000 workspace nodes.</p>
-                        </div>
-                        <div className="grid grid-cols-2 gap-4 pt-4">
-                            <div className="p-5 bg-muted/50 rounded-[2rem] border text-center">
-                                <p className="text-2xl font-black tracking-tighter">250K+</p>
-                                <p className="text-[8px] font-black uppercase tracking-widest opacity-40">Mobile Nodes</p>
-                            </div>
-                            <div className="p-5 bg-muted/50 rounded-[2rem] border text-center">
-                                <p className="text-2xl font-black tracking-tighter">100K+</p>
-                                <p className="text-[8px] font-black uppercase tracking-widest opacity-40">Desktop Units</p>
-                            </div>
+                        <div className="space-y-2">
+                            <div className="h-2 w-full bg-gray-100 rounded-full" />
+                            <div className="h-2 w-2/3 bg-gray-100 rounded-full" />
                         </div>
                     </div>
-                </Card>
+                    {/* Floating Component 2 */}
+                    <div className="absolute bottom-1/4 -right-4 w-[280px] bg-white/80 backdrop-blur-xl rounded-2xl shadow-2xl p-4 ring-1 ring-black/5 border border-white/50">
+                        <div className="flex items-center justify-between mb-4">
+                            <span className="text-[10px] font-black uppercase text-gray-400">Availability</span>
+                            <div className="h-4 w-8 bg-[#3f48cc] rounded-full relative"><div className="absolute right-0.5 top-0.5 h-3 w-3 bg-white rounded-full" /></div>
+                        </div>
+                        <div className="h-8 w-full bg-indigo-50 rounded-lg" />
+                    </div>
+                </div>
             </motion.div>
         </div>
       </section>
 
-      {/* CORE CAPABILITIES */}
-      <section className="px-6 py-12">
-        <div className="max-w-7xl mx-auto space-y-20">
-            <motion.div className="text-center space-y-6" {...animations.fadeIn}>
-                <Badge variant="outline" className="font-black uppercase text-[10px] tracking-[0.3em] px-5 h-8 border-primary/20 bg-white/50 text-primary">Core Capabilities</Badge>
-                <h2 className="text-4xl sm:text-6xl font-black tracking-tight leading-none uppercase">Institutional Grade <br /><span className="text-secondary">Fintech Logic.</span></h2>
-            </motion.div>
+      {/* SELECTED WORK SECTION */}
+      <section id="work" className="px-6">
+        <div className="max-w-7xl mx-auto space-y-12">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+                <div className="space-y-2">
+                    <h2 className="text-4xl font-bold tracking-tight text-black">Selected work</h2>
+                    <p className="text-gray-500 font-medium">A look at recent products we've designed and built with our partners.</p>
+                </div>
+            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                {/* Raylo Card */}
+                <motion.div {...animations.fadeIn} className="group">
+                    <div className="aspect-[3/2] bg-[#f0f2ff] rounded-[2.5rem] overflow-hidden mb-6 border border-black/5 shadow-sm group-hover:shadow-xl transition-all duration-500">
+                        <img src={placeholderImages.branding.work_raylo.url} alt="Raylo dashboard" className="w-full h-full object-cover p-12 group-hover:scale-105 transition-transform duration-700" data-ai-hint="minimal dashboard" />
+                    </div>
+                    <div className="flex justify-between items-start">
+                        <div className="space-y-1">
+                            <h3 className="text-xl font-bold text-black">Raylo</h3>
+                            <p className="text-sm text-gray-500 font-medium">A collaborative project hub for modern teams.</p>
+                        </div>
+                        <Link href="/" className="flex items-center gap-1.5 text-[11px] font-black uppercase text-[#3f48cc] group-hover:gap-2 transition-all">
+                            View case study <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                    </div>
+                </motion.div>
+
+                {/* Ledgerly Card */}
+                <motion.div {...animations.fadeIn} className="group">
+                    <div className="aspect-[3/2] bg-[#f7f2ff] rounded-[2.5rem] overflow-hidden mb-6 border border-black/5 shadow-sm group-hover:shadow-xl transition-all duration-500">
+                        <img src={placeholderImages.branding.work_ledgerly.url} alt="Ledgerly interface" className="w-full h-full object-cover p-12 group-hover:scale-105 transition-transform duration-700" data-ai-hint="finance app" />
+                    </div>
+                    <div className="flex justify-between items-start">
+                        <div className="space-y-1">
+                            <h3 className="text-xl font-bold text-black">Ledgerly</h3>
+                            <p className="text-sm text-gray-500 font-medium">A lightweight billing and revenue platform for growing businesses.</p>
+                        </div>
+                        <Link href="/" className="flex items-center gap-1.5 text-[11px] font-black uppercase text-[#3f48cc] group-hover:gap-2 transition-all">
+                            View case study <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                    </div>
+                </motion.div>
+            </div>
+        </div>
+      </section>
+
+      {/* WHAT WE DO SECTION */}
+      <section className="px-6 py-12">
+        <div className="max-w-7xl mx-auto border-t border-gray-100 pt-24 grid grid-cols-1 lg:grid-cols-[30%_1fr] gap-20">
+            <div className="space-y-4">
+                <h2 className="text-4xl font-bold text-black">What we do</h2>
+                <p className="text-gray-500 font-medium leading-relaxed">
+                    End-to-end product development for ambitious teams, from first idea to scalable SaaS.
+                </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
+                <div className="space-y-6">
+                    <div className="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center text-[#3f48cc]"><Layout className="h-6 w-6" /></div>
+                    <h3 className="text-xl font-bold">Product & platform development</h3>
+                    <p className="text-sm text-gray-500 font-medium leading-relaxed">
+                        Custom software and SaaS products designed for real-world impact. We focus on scalability, performance, and user adoption.
+                    </p>
+                    <Link href="/" className="flex items-center gap-1.5 text-[11px] font-black uppercase text-[#3f48cc] hover:gap-2 transition-all">
+                        Explore development <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                </div>
+                <div className="space-y-6">
+                    <div className="w-12 h-12 bg-indigo-50 rounded-xl flex items-center justify-center text-[#3f48cc]"><Compass className="h-6 w-6" /></div>
+                    <h3 className="text-xl font-bold">Product strategy & design</h3>
+                    <p className="text-sm text-gray-500 font-medium leading-relaxed">
+                        Turn opportunities into clear roadmaps, thoughtful UX and high-performing products. We bridge the gap between business goals and user needs.
+                    </p>
+                    <Link href="/" className="flex items-center gap-1.5 text-[11px] font-black uppercase text-[#3f48cc] hover:gap-2 transition-all">
+                        Explore strategy & design <ArrowRight className="h-3.5 w-3.5" />
+                    </Link>
+                </div>
+            </div>
+        </div>
+      </section>
+
+      {/* BUILD PROCESS SECTION */}
+      <section id="process" className="px-6">
+        <div className="max-w-7xl mx-auto space-y-12">
+            <div className="text-center space-y-3">
+                <h2 className="text-4xl font-bold text-black">Our build process</h2>
+                <p className="text-gray-500 font-medium">A focused, collaborative approach that gets from idea to a product people love.</p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {[
-                    { title: 'Hardware Supply', desc: 'Massive scale distribution of custom POS tablets and desktops for retail nodes.', icon: Monitor, color: 'bg-blue-600' },
-                    { title: 'Payment Gateway', desc: 'Mastercard and M-Pesa integrated directly into your business account balance.', icon: CreditCard, color: 'bg-secondary' },
-                    { title: 'Identity Hub', desc: 'Secure biometric and document verification for client onboarding and credit.', icon: Fingerprint, color: 'bg-green-600' }
-                ].map((item, i) => (
-                    <motion.div 
-                        key={i}
-                        className={cn(floatingGlass, "p-10 space-y-8 hover:translate-y-[-10px] transition-all group")}
-                        initial={{ opacity: 0, y: 30 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                    >
-                        <div className={cn("p-5 rounded-[1.5rem] w-fit shadow-2xl text-white", item.color)}>
-                            <item.icon className="h-8 w-8" />
+                    { step: 1, title: 'Define', desc: 'Align on goals, users and outcomes.', img: placeholderImages.branding.process_define.url },
+                    { step: 2, title: 'Build', desc: 'Design, develop and iterate together.', img: placeholderImages.branding.process_build.url },
+                    { step: 3, title: 'Launch', desc: 'Ship with confidence and keep improving.', img: placeholderImages.branding.process_launch.url },
+                ].map((item, idx) => (
+                    <motion.div key={idx} {...animations.fadeIn} transition={{ delay: idx * 0.1 }}>
+                        <div className="aspect-[4/3] rounded-3xl overflow-hidden mb-6 border border-black/5 shadow-sm">
+                            <img src={item.img} alt={item.title} className="w-full h-full object-cover" data-ai-hint="team workshop" />
                         </div>
-                        <div className="space-y-3">
-                            <h3 className="text-2xl font-black uppercase tracking-tighter">{item.title}</h3>
-                            <p className="text-sm text-muted-foreground leading-relaxed font-medium opacity-80">{item.desc}</p>
+                        <div className="flex items-center gap-4">
+                            <div className="h-8 w-8 rounded-full bg-indigo-50 text-[#3f48cc] flex items-center justify-center font-bold text-sm shrink-0">
+                                {item.step}
+                            </div>
+                            <div>
+                                <h3 className="font-bold text-lg">{item.title}</h3>
+                                <p className="text-sm text-gray-500 font-medium">{item.desc}</p>
+                            </div>
                         </div>
-                        <Button variant="ghost" className="p-0 h-auto font-black uppercase text-[9px] tracking-[0.2em] group-hover:text-secondary transition-colors">
-                            Specifications <ArrowRight className="ml-2 h-3 w-3" />
-                        </Button>
                     </motion.div>
                 ))}
             </div>
         </div>
       </section>
 
-      {/* FINAL CTA */}
-      <section className="px-6 py-24">
+      {/* FINAL CTA SECTION */}
+      <section className="px-6 py-12">
         <motion.div 
-            className={cn(floatingGlass, "max-w-7xl mx-auto p-12 sm:p-32 text-center space-y-12 overflow-hidden border-b-8 border-b-secondary shadow-[0_80px_150px_rgba(0,0,0,0.3)]")}
+            className="max-w-7xl mx-auto p-12 sm:p-24 rounded-[3.5rem] bg-gradient-to-br from-[#3f48cc] to-[#5d67e6] text-white overflow-hidden relative"
             {...animations.fadeIn}
         >
-             <div className="space-y-6 relative z-10">
-                <h2 className="text-4xl sm:text-8xl font-black tracking-tight leading-[0.9] uppercase">
-                    Ready to <br /><span className="text-secondary">Scale Your Hub?</span>
-                </h2>
-                <p className="text-muted-foreground font-medium text-lg sm:text-2xl max-w-2xl mx-auto opacity-80 leading-relaxed">
-                    Deploy your secure business node today. Hardware distribution active across all Kenyan counties.
-                </p>
-            </div>
+            <div className="absolute top-0 right-0 p-8 opacity-10"><Rocket className="h-64 w-64 rotate-12" /></div>
             
-            <div className="flex flex-col sm:flex-row justify-center gap-6 relative z-10">
-                <Button asChild size="lg" className="h-20 px-16 font-black tracking-[0.2em] text-xs uppercase shadow-2xl bg-secondary text-white hover:bg-secondary/90 rounded-[2rem] border-none transition-all active:scale-95">
-                    <Link href="/signup">Initialize Setup</Link>
-                </Button>
-                <Button asChild variant="outline" size="lg" className="h-20 px-16 font-black tracking-[0.2em] text-xs uppercase border-2 border-primary/10 bg-white/20 backdrop-blur-md rounded-[2rem] shadow-2xl text-foreground">
-                    <Link href="/support/contact">Contact Engineer</Link>
-                </Button>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center relative z-10">
+                <div className="space-y-6">
+                    <h2 className="text-4xl sm:text-5xl font-bold leading-tight">Let's build something together</h2>
+                    <p className="text-indigo-100 font-medium max-w-md">
+                        Tell us about your idea, your goals, or the challenge you're facing. We'll get back to you within one business day.
+                    </p>
+                </div>
+                
+                <div className="flex flex-col sm:flex-row items-center gap-3 bg-white/10 p-2 rounded-[2rem] backdrop-blur-md">
+                    <div className="flex-1 w-full relative">
+                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-white/50" />
+                        <input 
+                            placeholder="Your email address" 
+                            className="w-full h-14 bg-transparent pl-12 pr-4 outline-none text-white font-medium placeholder:text-white/40"
+                        />
+                    </div>
+                    <Button className="w-full sm:w-auto h-14 px-8 rounded-full bg-white text-[#3f48cc] hover:bg-indigo-50 font-black uppercase text-[11px] tracking-widest shadow-xl">
+                        Start a project <ArrowRight className="ml-2 h-4 w-4" />
+                    </Button>
+                </div>
             </div>
         </motion.div>
       </section>
