@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Building2, Mail, Linkedin, Github, Twitter } from 'lucide-react';
+import { Building2, Mail, Linkedin, Github, Twitter, Phone } from 'lucide-react';
 import Link from 'next/link';
 
 export function MarketingFooter() {
@@ -53,9 +53,19 @@ export function MarketingFooter() {
 
       <div className="max-w-7xl mx-auto px-6 pb-24 pt-8 border-t border-gray-100 flex flex-col md:flex-row justify-between items-center gap-8">
         <div className="flex flex-col md:flex-row items-center gap-2 md:gap-8 order-2 md:order-1 text-center md:text-left">
-            <p className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">
-              © 2024 Business Hub. All rights reserved.
-            </p>
+            <div className="space-y-1">
+                <p className="text-[11px] text-gray-400 font-bold uppercase tracking-wider">
+                  © {new Date().getFullYear()} Business Hub. All rights reserved.
+                </p>
+                <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-6 text-[10px] text-muted-foreground font-black uppercase tracking-widest">
+                    <a href="mailto:info@businesshub.co.ke" className="flex items-center gap-1.5 hover:text-primary transition-colors">
+                        <Mail className="h-3 w-3" /> info@businesshub.co.ke
+                    </a>
+                    <a href="tel:+254758673616" className="flex items-center gap-1.5 hover:text-primary transition-colors">
+                        <Phone className="h-3 w-3" /> +254 758 673 616
+                    </a>
+                </div>
+            </div>
             <div className="flex gap-6 text-[11px] text-gray-400 font-bold uppercase tracking-wider">
                 <Link href="/legal/privacy" className="hover:text-black transition-colors">Privacy</Link>
                 <Link href="/legal/terms" className="hover:text-black transition-colors">Terms</Link>
@@ -76,7 +86,7 @@ export function MarketingFooter() {
                 </video>
             </div>
             
-            <Link href="mailto:hello@businesshub.co.ke" className="text-gray-400 hover:text-primary transition-colors">
+            <Link href="mailto:info@businesshub.co.ke" className="text-gray-400 hover:text-primary transition-colors">
                 <Mail className="h-5 w-5" />
             </Link>
             <Link href="/" className="text-gray-400 hover:text-primary transition-colors">
