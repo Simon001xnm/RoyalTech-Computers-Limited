@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useMemo, useEffect } from "react";
@@ -18,6 +17,8 @@ import { useReactTable, getCoreRowModel, getPaginationRowModel, flexRender, type
 import { DataTablePagination } from "@/components/ui/data-table-pagination";
 import { useSaaS } from "@/components/saas/saas-provider";
 import { useSearchParams } from 'next/navigation';
+import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 export function StockClient() {
   const searchParams = useSearchParams();
