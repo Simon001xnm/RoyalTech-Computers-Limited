@@ -9,7 +9,8 @@ import {
     Headset, 
     ShieldAlert, 
     Activity, 
-    Settings 
+    Settings,
+    HardDrive
 } from 'lucide-react';
 
 export const USER_ROLES = ['super_admin', 'admin', 'user'] as const;
@@ -38,10 +39,11 @@ export const getPermittedNavItems = (user?: User | null, company?: Company | nul
     const permissions = user?.permissions || [];
     const bizType = (company?.businessType || 'retail') as BusinessCategory;
     
-    // 1. Super Admin: Master Infrastructure Hub (8 Modules)
+    // 1. Super Admin: Master Infrastructure Hub (9 Modules)
     if (role === 'super_admin') {
         return [
             { id: 'master_dashboard', href: '/super-admin', label: 'Master Dashboard', icon: LayoutDashboard },
+            { id: 'master_drive', href: '/super-admin/drive', label: 'Master Drive', icon: HardDrive },
             { id: 'master_data_flow', href: '/super-admin/data-flow', label: 'Data Flow', icon: Share2 },
             { id: 'master_users', href: '/super-admin/users', label: 'Identity Pool', icon: Users },
             { id: 'master_billing', href: '/super-admin/finance', label: 'Revenue', icon: CreditCard },
