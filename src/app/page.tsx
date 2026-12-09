@@ -3,7 +3,7 @@
 
 import { useState, useMemo, useEffect, Suspense } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase, useDoc } from '@/firebase';
-import { collection, query, where, doc, writeBatch, getDocs } from 'firebase/firestore';
+import { collection, query, where, doc, writeBatch, getDocs, addDoc } from 'firebase/firestore';
 import { useSaaS } from '@/components/saas/saas-provider';
 import { PageHeader } from '@/components/layout/page-header';
 import { SummaryCard } from '@/components/dashboard/summary-card';
@@ -24,7 +24,9 @@ import {
     History as HistoryIcon,
     Activity as ActivityIcon,
     Target,
-    Package
+    Package,
+    Printer,
+    Truck
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -58,6 +60,7 @@ import { DataTablePagination } from "@/components/ui/data-table-pagination";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { InvoicePdf } from "./documents/components/pdfs/invoice-pdf";
 import { ReceiptPdf } from "./documents/components/pdfs/receipt-pdf";
+import { ThermalReceiptPdf } from "./documents/components/pdfs/thermal-receipt-pdf";
 import { ProformaInvoicePdf } from "./documents/components/pdfs/proforma-pdf";
 import { QuotationPdf } from "./documents/components/pdfs/quotation-pdf";
 import { DeliveryNotePdf } from "./documents/components/pdfs/delivery-note-pdf";
@@ -163,6 +166,7 @@ function DashboardPage() {
   const [isExporting, setIsExporting] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState<AppDocument | null>(null);
   const [isPdfPreviewOpen, setIsPdfPreviewOpen] = useState(false);
+  const [exportType, setExportType] = useState<'A4' | 'Thermal'>('A4');
   
   const [cart, setCart] = useState<any[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
@@ -376,26 +380,68 @@ function DashboardPage() {
     }
   };
 
-  const handleDownloadPdf = async (docObj: AppDocument) => {
+  const handleDownloadPdf = async (docObj: AppDocument, type: 'A4' | 'Thermal' = 'A4') => {
     setIsExporting(true);
+    setExportType(type);
     const { default: html2canvas } = await import('html2canvas');
     const { default: jsPDF } = await import('jspdf');
     setSelectedDocument(docObj); setIsPdfPreviewOpen(true);
-    await new Promise(r => setTimeout(r, 1000));
+    
+    await new Promise(r => setTimeout(r, 1200));
     try {
+        const isThermal = type === 'Thermal';
         const pages = document.querySelectorAll('.a4-pdf-page');
-        const pdf = new jsPDF({ orientation: 'p', unit: 'mm', format: 'a4' });
-        for (let i = 0; i < pages.length; i++) {
-            if (i > 0) pdf.addPage();
-            const canvas = await html2canvas(pages[i] as HTMLElement, { scale: 3.5, useCORS: true, backgroundColor: "#ffffff" });
-            pdf.addImage(canvas.toDataURL('image/png', 1.0), 'PNG', 0, 0, 210, 297);
+        const pdf = new jsPDF({ 
+            orientation: 'p', 
+            unit: 'mm', 
+            format: isThermal ? [80, 297] : 'a4' 
+        });
+
+        if (pages.length === 0) {
+            const element = document.getElementById('dashboard-pdf-target');
+            if (!element) throw new Error("Target not found");
+            const canvas = await html2canvas(element, { scale: 3.5, useCORS: true, backgroundColor: "#ffffff" });
+            const imgData = canvas.toDataURL('image/png', 1.0);
+            if (isThermal) pdf.addImage(imgData, 'PNG', 0, 0, 80, canvas.height * 0.264583 / 3.5);
+            else pdf.addImage(imgData, 'PNG', 0, 0, 210, 297);
+        } else {
+            for (let i = 0; i < pages.length; i++) {
+                if (i > 0) pdf.addPage();
+                const canvas = await html2canvas(pages[i] as HTMLElement, { scale: 3.5, useCORS: true, backgroundColor: "#ffffff" });
+                pdf.addImage(canvas.toDataURL('image/png', 1.0), 'PNG', 0, 0, 210, 297);
+            }
         }
         pdf.save(`DOC_${docObj.title.replace(/\s+/g, '_')}.pdf`);
     } finally { setIsPdfPreviewOpen(false); setIsExporting(false); }
   };
 
+  const handleGenerateDelivery = async (originDoc: AppDocument) => {
+    if (!tenant || !user) return;
+    setIsProcessingSale(true);
+    try {
+        const timestamp = new Date().toISOString();
+        const typeCount = documents?.filter(d => d.type === 'DeliveryNote').length || 0;
+        const docTitle = `Delivery Note #${String(typeCount + 1).padStart(3, '0')}`;
+        
+        const deliveryData = { ...originDoc.data, type: 'DeliveryNote', title: docTitle, generatedDate: timestamp };
+        await addDoc(collection(firestore, 'documents'), {
+            tenantId: tenant.id, type: 'DeliveryNote', title: docTitle, generatedDate: timestamp,
+            relatedTo: originDoc.relatedTo, data: deliveryData, createdAt: timestamp,
+            createdBy: { uid: user.uid, name: user.displayName || 'User' }
+        });
+        toast({ title: "Delivery Note Generated" });
+    } catch (e) {
+        toast({ variant: 'destructive', title: "Failed to generate" });
+    } finally {
+        setIsProcessingSale(false);
+    }
+  };
+
   const renderPdfPreview = () => {
     if (!selectedDocument) return null;
+    if (exportType === 'Thermal' && (selectedDocument.type === 'Receipt' || selectedDocument.type === 'Invoice')) {
+        return <ThermalReceiptPdf document={selectedDocument} />;
+    }
     const props = { document: selectedDocument };
     switch(selectedDocument.type) {
       case 'Invoice': return <InvoicePdf {...props} />;
@@ -412,7 +458,18 @@ function DashboardPage() {
     { accessorKey: "relatedTo", header: "Client", cell: ({ row }) => <span className="text-[9px] font-bold truncate block max-w-[80px] sm:max-w-none">{row.original.relatedTo || 'Walk-in'}</span> },
     { accessorKey: "type", header: "Type", cell: ({ row }) => <Badge className="text-[7px] font-bold h-3.5 px-1.5 border-none bg-primary/5 text-primary">{row.original.type}</Badge> },
     { accessorKey: "total", header: () => <div className="text-right">Amt</div>, cell: ({ row }) => <div className="text-right font-bold text-[10px]">{Number(row.original.data?.total || 0).toLocaleString()}</div> },
-    { id: "actions", header: () => <div className="text-right pr-2">Ops</div>, cell: ({ row }) => <div className="flex justify-end gap-1.5 pr-2"><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setSelectedDocument(row.original); setIsPdfPreviewOpen(true); }}><Eye className="h-3 w-3" /></Button><Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDownloadPdf(row.original)}><Download className="h-3 w-3" /></Button></div> }
+    { id: "actions", header: () => <div className="text-right pr-2">Ops</div>, cell: ({ row }) => (
+        <div className="flex justify-end gap-1.5 pr-2">
+            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => { setExportType('A4'); setSelectedDocument(row.original); setIsPdfPreviewOpen(true); }}><Eye className="h-3 w-3" /></Button>
+            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => handleDownloadPdf(row.original, 'A4')}><Download className="h-3 w-3" /></Button>
+            {(row.original.type === 'Receipt' || row.original.type === 'Invoice') && (
+                <Button variant="ghost" size="icon" className="h-6 w-6 text-primary" title="Thermal Receipt" onClick={() => handleDownloadPdf(row.original, 'Thermal')}><Printer className="h-3 w-3" /></Button>
+            )}
+            {['Invoice', 'Receipt'].includes(row.original.type) && (
+                <Button variant="ghost" size="icon" className="h-6 w-6 text-orange-600" title="Dispatch Note" onClick={() => handleGenerateDelivery(row.original)}><Truck className="h-3 w-3" /></Button>
+            )}
+        </div>
+    ) }
   ], []);
 
   const activityTable = useReactTable({ data: stats?.items || [], columns: tableColumns, state: { pagination }, onPaginationChange: setPagination, getCoreRowModel: getCoreRowModel(), getPaginationRowModel: getPaginationRowModel() });
@@ -545,8 +602,15 @@ function DashboardPage() {
 
       <Dialog open={isPdfPreviewOpen} onOpenChange={setIsPdfPreviewOpen}>
         <DialogContent className="w-[100vw] sm:max-w-5xl h-[100vh] sm:h-[95vh] flex flex-col p-0 border-none shadow-none bg-transparent">
-          <DialogHeader className="p-3 sm:p-6 bg-white border-b no-print flex flex-row items-center justify-between shrink-0"><DialogTitle className="text-sm sm:text-xl font-bold">Document Hub</DialogTitle><Button variant="outline" size="sm" onClick={() => handleDownloadPdf(selectedDocument!)} className="h-8 font-bold uppercase text-[8px] tracking-widest border-2">{isExporting ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Download className="h-3 w-3 mr-1" />} Save PDF</Button></DialogHeader>
-          <div className="flex-grow overflow-auto bg-slate-400/30 flex justify-center p-2"><div id="dashboard-export-target" className="shrink-0 relative origin-top scale-[0.4] sm:scale-[0.7] md:scale-100 bg-white shadow-2xl">{renderPdfPreview()}</div></div>
+          <DialogHeader className="p-3 sm:p-6 bg-white border-b no-print flex flex-row items-center justify-between shrink-0"><DialogTitle className="text-sm sm:text-xl font-bold">Document Hub</DialogTitle><Button variant="outline" size="sm" onClick={() => handleDownloadPdf(selectedDocument!, exportType)} className="h-8 font-bold uppercase text-[8px] tracking-widest border-2">{isExporting ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Download className="h-3 w-3 mr-1" />} Save PDF</Button></DialogHeader>
+          <div className="flex-grow overflow-auto bg-slate-400/30 flex justify-center p-2">
+            <div id="dashboard-pdf-target" className={cn(
+                "shrink-0 relative origin-top scale-[0.4] sm:scale-[0.7] md:scale-100 bg-white shadow-2xl",
+                exportType === 'Thermal' ? "w-[80mm] h-fit" : ""
+            )}>
+                {renderPdfPreview()}
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
