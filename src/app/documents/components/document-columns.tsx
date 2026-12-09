@@ -17,7 +17,8 @@ import {
     Trash2, 
     RefreshCw, 
     DollarSign,
-    Edit3
+    Edit3,
+    User
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -77,20 +78,23 @@ export const getDocumentColumns = (actions: DocumentColumnActions): ColumnDef<Ap
     },
     {
         accessorKey: "title",
-        header: "Title",
+        header: "Document Identity",
         cell: ({ row }) => (
             <div className="flex flex-col">
                 <span className="font-bold text-sm uppercase">{row.original.title}</span>
-                {row.original.data?.isEdited && (
-                    <span className="text-[8px] font-black text-red-600 uppercase tracking-widest mt-0.5 animate-pulse">● System Edited</span>
-                )}
+                <div className="flex items-center gap-1 opacity-40 mt-1">
+                    <User className="h-2.5 w-2.5" />
+                    <span className="text-[8px] font-black uppercase tracking-widest">
+                        By: {row.original.createdBy?.name || 'System'}
+                    </span>
+                </div>
             </div>
         ),
     },
     {
         accessorKey: "relatedTo",
         header: "Related To",
-         cell: ({ row }) => <span className="text-sm text-muted-foreground max-w-xs truncate" title={row.original.relatedTo}>{row.original.relatedTo}</span>,
+         cell: ({ row }) => <span className="text-sm text-muted-foreground max-w-xs truncate font-medium uppercase" title={row.original.relatedTo}>{row.original.relatedTo}</span>,
     },
     {
         accessorKey: "generatedDate",

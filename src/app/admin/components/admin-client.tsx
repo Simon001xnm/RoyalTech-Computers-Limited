@@ -14,7 +14,8 @@ import {
     ShieldCheck,
     Loader2,
     PieChart as PieChartIcon,
-    BarChart3
+    BarChart3,
+    ArrowDownLeft
 } from 'lucide-react';
 import { SummaryCard } from '@/components/dashboard/summary-card';
 import { Badge } from '@/components/ui/badge';
@@ -83,6 +84,7 @@ export function AdminClient() {
     const growth = prevRevenue > 0 ? ((totalRevenue - prevRevenue) / prevRevenue) * 100 : 0;
     const totalDebt = sales.reduce((acc, s) => acc + (Number(s.balance) || 0), 0);
 
+    // DYNAMIC COGS CALCULATION (Purchase Cost of items sold)
     const totalCogs = monthlySales.reduce((acc, s) => {
         const saleCogs = s.items?.reduce((c: number, i: any) => c + (Number(i.buyingPrice || 0) * (Number(i.quantity) || 1)), 0) || 0;
         return acc + saleCogs;
@@ -106,10 +108,11 @@ export function AdminClient() {
         };
     });
 
-    // Chart 2: Financial Analysis (Modern Bar)
+    // Chart 2: Financial Analysis (Explicitly including COGS)
     const performanceData = [
         { name: 'Revenue', value: totalRevenue, color: 'hsl(var(--primary))' },
-        { name: 'Expenses', value: totalExp + totalCogs, color: 'hsl(var(--destructive))' }
+        { name: 'Stock Costs', value: totalCogs, color: '#f59e0b' }, // Amber for COGS
+        { name: 'Expenses', value: totalExp, color: 'hsl(var(--destructive))' }
     ];
 
     // Chart 3: Expense Categories (Pie)
@@ -129,6 +132,8 @@ export function AdminClient() {
         dailyTrend,
         performanceData,
         pieData,
+        totalCogs,
+        totalExp,
         salesCount: monthlySales.length
     };
   }, [sales, expenses]);
@@ -157,30 +162,30 @@ export function AdminClient() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           <SummaryCard 
-            title="Gross Revenue (GMV)" 
+            title="Gross Revenue" 
             value={formatKes(stats.revenue)} 
             icon={DollarSign} 
             trend={`${stats.growth >= 0 ? '+' : ''}${stats.growth.toFixed(1)}% vs last month`}
           />
           <SummaryCard 
-            title="Profit Margin" 
-            value={`${stats.margin.toFixed(1)}%`} 
+            title="Net Profit" 
+            value={formatKes(stats.netProfit)} 
             icon={TrendingUp} 
-            description="Operational efficiency" 
+            description={`${stats.margin.toFixed(1)}% Margin`} 
             className="border-l-4 border-l-green-500"
           />
           <SummaryCard 
-            title="Total Debt Exposure" 
-            value={formatKes(stats.debt)} 
-            icon={TriangleAlert} 
-            description="Unpaid credit history" 
+            title="Total Costs" 
+            value={formatKes(stats.totalCogs + stats.totalExp)} 
+            icon={ArrowDownLeft} 
+            description="COGS + Expenses" 
             className="border-l-4 border-l-red-500"
           />
           <SummaryCard 
-            title="Total Units Sold" 
-            value={stats.salesCount} 
-            icon={Activity} 
-            description="Monthly sales velocity" 
+            title="Active Debt" 
+            value={formatKes(stats.debt)} 
+            icon={TriangleAlert} 
+            description="Unpaid balances" 
           />
       </div>
 
@@ -255,8 +260,8 @@ export function AdminClient() {
                         <TrendingUp className="h-4 w-4 text-primary" />
                     </div>
                     <div>
-                        <CardTitle className="text-sm font-black uppercase tracking-widest">Financial Analysis</CardTitle>
-                        <CardDescription>Revenue vs Total Costs comparison</CardDescription>
+                        <CardTitle className="text-sm font-black uppercase tracking-widest">Cost vs Revenue</CardTitle>
+                        <CardDescription>Revenue vs Total Acquisition & Operating Costs</CardDescription>
                     </div>
                   </div>
               </CardHeader>

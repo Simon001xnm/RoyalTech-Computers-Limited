@@ -4,7 +4,7 @@ import type { Sale, Document as AppDocument } from "@/types";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal, FileText, Truck, Download, Trash2 } from "lucide-react";
+import { MoreHorizontal, FileText, Truck, Download, Trash2, User } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { cn } from "@/lib/utils";
 
@@ -19,9 +19,19 @@ export interface SaleColumnActions {
 export const getSaleColumns = (actions: SaleColumnActions): ColumnDef<AppDocument>[] => [
   {
     accessorKey: "relatedTo",
-    header: () => <div className="text-[7px] font-black uppercase pl-2">Client</div>,
-    cell: ({ row }) => <span className="font-bold text-[8px] truncate block max-w-full pl-2">{row.original.relatedTo || "Walk-in"}</span>,
-    size: 100,
+    header: () => <div className="text-[7px] font-black uppercase pl-2">Client & Operator</div>,
+    cell: ({ row }) => (
+        <div className="flex flex-col pl-2">
+            <span className="font-bold text-[8px] truncate block max-w-full">{row.original.relatedTo || "Walk-in"}</span>
+            <div className="flex items-center gap-1 opacity-40 mt-0.5">
+                <User className="h-2 w-2" />
+                <span className="text-[6px] font-black uppercase tracking-tighter">
+                    {row.original.createdBy?.name?.split(' ')[0] || 'System'}
+                </span>
+            </div>
+        </div>
+    ),
+    size: 110,
   },
   {
     accessorKey: "type",

@@ -112,7 +112,7 @@ export function ReportsClient() {
 
   const isLoading = salesLoading || expensesLoading || paymentsLoading;
 
-  // P&L COMPUTATION
+  // P&L COMPUTATION WITH COGS INTEGRATION
   const pnlData = useMemo<PnlData>(() => {
     if (!rawSales || !rawExpenses || !rawPayments || !date?.from || !date?.to) {
         return { 
@@ -136,11 +136,14 @@ export function ReportsClient() {
 
     const totalCollected = filteredPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
     
+    // CALCULATING PURCHASE COSTS (COGS)
     const cogsBreakdown = filteredSales.reduce((acc, sale) => {
         sale.items?.forEach((item: any) => {
-            const cogs = Number(item.buyingPrice || 0) * (Number(item.quantity) || 1);
+            const qty = Number(item.quantity) || 1;
+            const costPerUnit = Number(item.buyingPrice || item.purchasePrice || 0);
+            const cogs = costPerUnit * qty;
             acc.totalCogs += cogs;
-            let cat = item.type === 'asset' ? 'Stock Cost' : 'Other Cost';
+            let cat = item.type === 'asset' ? 'Hardware Inventory' : 'Service/Part Cost';
             acc.cogsByCategory[cat] = (acc.cogsByCategory[cat] || 0) + cogs;
         });
         return acc;
@@ -154,12 +157,14 @@ export function ReportsClient() {
     }, {} as any);
 
     const grossProfit = totalSales - cogsBreakdown.totalCogs - totalVat;
+    const netIncome = grossProfit - totalExp;
+
     return {
       operatingIncome: { totalSales, totalVat, totalCollected },
       costOfGoodsSold: cogsBreakdown,
       operatingExpenses: { totalExpenses: totalExp, expenseByCategory: expByCat },
       grossProfit,
-      netIncome: grossProfit - totalExp,
+      netIncome,
       sales: filteredSales,
       expenses: filteredExpenses,
       payments: filteredPayments
@@ -179,13 +184,31 @@ export function ReportsClient() {
     const monthlyData = months.map(month => {
         const monthSales = rawSales.filter(s => isSameMonth(parseISO(s.date), month));
         const monthExp = rawExpenses.filter(e => isSameMonth(parseISO(e.date), month));
+        
+        // Calculate COGS for each month for accurate performance line
+        const monthCogs = monthSales.reduce((acc, s) => {
+            return acc + (s.items?.reduce((c: number, i: any) => c + (Number(i.buyingPrice || 0) * (Number(i.quantity) || 1)), 0) || 0);
+        }, 0);
+
         const rev = monthSales.reduce((acc, s) => acc + (Number(s.total) || 0), 0);
         const exp = monthExp.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
-        return { name: format(month, 'MMM'), revenue: rev, costs: exp, transactions: monthSales.length };
+        
+        return { 
+            name: format(month, 'MMM'), 
+            revenue: rev, 
+            totalCosts: exp + monthCogs, 
+            transactions: monthSales.length 
+        };
     });
 
     const totalRevenue = filteredSalesForPeriod.reduce((acc, s) => acc + (Number(s.total) || 0), 0);
+    
+    // Total costs include Expenses AND Inventory Purchase Costs
+    const totalCogs = filteredSalesForPeriod.reduce((acc, s) => {
+        return acc + (s.items?.reduce((c: number, i: any) => c + (Number(i.buyingPrice || 0) * (Number(i.quantity) || 1)), 0) || 0);
+    }, 0);
     const totalExpenses = filteredExpensesForPeriod.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+    const combinedTotalCost = totalCogs + totalExpenses;
     
     const productCounts: Record<string, number> = {};
     filteredSalesForPeriod.forEach(sale => {
@@ -215,7 +238,7 @@ export function ReportsClient() {
             successRate: 85,
             totalTrans: filteredSalesForPeriod.length,
             totalRevenue,
-            expenseRatio: totalRevenue > 0 ? Math.round((totalExpenses / totalRevenue) * 100) : 0
+            costRatio: totalRevenue > 0 ? Math.round((combinedTotalCost / totalRevenue) * 100) : 0
         },
         categoryData: categoryData.length > 0 ? categoryData : [{ name: 'No Sales Data', value: 1 }]
     };
@@ -336,7 +359,17 @@ export function ReportsClient() {
     {
       accessorKey: "label",
       header: "Transaction Details",
-      cell: ({ row }) => <span className="font-bold uppercase text-xs truncate block max-w-xs">{row.original.label}</span>
+      cell: ({ row }) => (
+        <div className="flex flex-col">
+            <span className="font-bold uppercase text-xs truncate block max-w-xs">{row.original.label}</span>
+            <div className="flex items-center gap-1 opacity-40 mt-1">
+                <Users className="h-2.5 w-2.5" />
+                <span className="text-[8px] font-black uppercase tracking-widest">
+                    Operator: {row.original.createdBy?.name?.split(' ')[0] || 'System'}
+                </span>
+            </div>
+        </div>
+      )
     },
     {
       accessorKey: "actualType",
@@ -406,14 +439,14 @@ export function ReportsClient() {
                     <CardContent className="p-4 flex items-center gap-4">
                         <div className="bg-[#00c853]/10 p-3 rounded-xl"><Activity className="h-6 w-6 text-[#00c853]" /></div>
                         <div className="space-y-0.5">
-                            <p className="text-lg font-black">85%</p>
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase leading-none">Success Rate</p>
+                            <p className="text-lg font-black">{formatCurrency(pnlData.netIncome)}</p>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase leading-none">Period Profit</p>
                         </div>
                     </CardContent>
                 </Card>
                 <Card className="border-none shadow-sm ring-1 ring-black/5 bg-white">
                     <CardContent className="p-4 flex items-center gap-4">
-                        <div className="bg-[#00c853]/10 p-3 rounded-xl"><ShoppingCart className="h-6 w-6 text-[#00c853]" /></div>
+                        <div className="bg-blue-600/10 p-3 rounded-xl"><ShoppingCart className="h-6 w-6 text-blue-600" /></div>
                         <div className="space-y-0.5">
                             <p className="text-lg font-black">{analytics?.metrics.totalTrans}</p>
                             <p className="text-[10px] font-bold text-muted-foreground uppercase leading-none">Transactions</p>
@@ -431,10 +464,10 @@ export function ReportsClient() {
                 </Card>
                 <Card className="border-none shadow-sm ring-1 ring-black/5 bg-white">
                     <CardContent className="p-4 flex items-center gap-4">
-                        <div className="bg-[#00c853]/10 p-3 rounded-xl"><Percent className="h-6 w-6 text-[#00c853]" /></div>
+                        <div className="bg-red-600/10 p-3 rounded-xl"><Percent className="h-6 w-6 text-red-600" /></div>
                         <div className="space-y-0.5">
-                            <p className="text-lg font-black">{analytics?.metrics.expenseRatio}%</p>
-                            <p className="text-[10px] font-bold text-muted-foreground uppercase leading-none">Expense Ratio</p>
+                            <p className="text-lg font-black">{analytics?.metrics.costRatio}%</p>
+                            <p className="text-[10px] font-bold text-muted-foreground uppercase leading-none">Cost to Revenue Ratio</p>
                         </div>
                     </CardContent>
                 </Card>
@@ -442,7 +475,7 @@ export function ReportsClient() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <Card className="border-none shadow-xl ring-1 ring-black/5 overflow-hidden">
-                    <CardHeader className="bg-black text-white p-3 text-center"><CardTitle className="text-xs font-black uppercase tracking-widest">Monthly Sales Performance</CardTitle></CardHeader>
+                    <CardHeader className="bg-black text-white p-3 text-center"><CardTitle className="text-xs font-black uppercase tracking-widest">Monthly Velocity</CardTitle></CardHeader>
                     <CardContent className="p-6 h-[300px]">
                         <ResponsiveContainer width="100%" height="100%">
                             <LineChart data={analytics?.monthlyData}>
@@ -456,7 +489,7 @@ export function ReportsClient() {
                     </CardContent>
                 </Card>
                 <Card className="border-none shadow-xl ring-1 ring-black/5 overflow-hidden">
-                    <CardHeader className="bg-black text-white p-3 text-center"><CardTitle className="text-xs font-black uppercase tracking-widest">Revenue Flow</CardTitle></CardHeader>
+                    <CardHeader className="bg-black text-white p-3 text-center"><CardTitle className="text-xs font-black uppercase tracking-widest">Revenue vs Cost</CardTitle></CardHeader>
                     <CardContent className="p-6 h-[300px]">
                         <ResponsiveContainer width="100%" height="100%">
                             <BarChart data={analytics?.monthlyData}>
@@ -465,6 +498,7 @@ export function ReportsClient() {
                                 <YAxis fontSize={9} axisLine={false} tickLine={false} />
                                 <Tooltip />
                                 <Bar dataKey="revenue" fill="#00c853" radius={[4, 4, 0, 0]} />
+                                <Bar dataKey="totalCosts" fill="#ef4444" radius={[4, 4, 0, 0]} />
                             </BarChart>
                         </ResponsiveContainer>
                     </CardContent>
@@ -534,7 +568,7 @@ export function ReportsClient() {
                             <p className="text-2xl font-black">{formatCurrency(pnlData.operatingIncome.totalSales)}</p>
                         </div>
                         <div className="p-6 bg-red-50 border-l-4 border-red-600 rounded-xl space-y-1">
-                            <p className="text-[10px] font-black uppercase text-red-600 opacity-60">Total Cost of Sales</p>
+                            <p className="text-[10px] font-black uppercase text-red-600 opacity-60">Total Cost of Sales (Inc. COGS)</p>
                             <p className="text-2xl font-black">{formatCurrency(pnlData.costOfGoodsSold.totalCogs + pnlData.operatingExpenses.totalExpenses)}</p>
                         </div>
                         <div className={cn("p-6 rounded-xl space-y-1 border-l-4", pnlData.netIncome >= 0 ? "bg-green-50 border-green-600" : "bg-red-50 border-red-600")}>
