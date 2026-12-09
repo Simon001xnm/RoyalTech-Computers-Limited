@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo, useEffect, Suspense } from 'react';
@@ -22,7 +23,8 @@ import {
     Check,
     History as HistoryIcon,
     Activity as ActivityIcon,
-    Target
+    Target,
+    Package
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -60,7 +62,7 @@ import { ProformaInvoicePdf } from "./documents/components/pdfs/proforma-pdf";
 import { QuotationPdf } from "./documents/components/pdfs/quotation-pdf";
 import { DeliveryNotePdf } from "./documents/components/pdfs/delivery-note-pdf";
 import { useToast } from "@/hooks/use-toast";
-import type { Document as AppDocument, DocumentType, User as AppUser, Customer } from "@/types";
+import type { Document as AppDocument, DocumentType, User as AppUser, Customer, Asset } from "@/types";
 import {
     XAxis,
     YAxis,
@@ -200,7 +202,7 @@ function DashboardPage() {
   }, [firestore, tenant?.id]);
 
   const { data: sales, isLoading: salesLoading } = useCollection(salesQuery);
-  const { data: assets, isLoading: stockLoading } = useCollection(stockQuery);
+  const { data: assets, isLoading: stockLoading } = useCollection<Asset>(stockQuery);
   const { data: expenses, isLoading: expLoading } = useCollection(expensesQuery);
   const { data: documents, isLoading: docsLoading } = useCollection<AppDocument>(docsQuery);
   const { data: customers } = useCollection<Customer>(customersQuery);
@@ -210,6 +212,11 @@ function DashboardPage() {
     [firestore, tenant?.id]
   );
   const { data: workspaceProfile } = useDoc(companyRef);
+
+  const lowStockCount = useMemo(() => {
+    if (!assets) return 0;
+    return assets.filter(a => a.status === 'Available' && a.currentStock <= (a.minStock || 5)).length;
+  }, [assets]);
 
   const stats = useMemo(() => {
     if (!sales || !assets || !expenses || !documents) return null;
@@ -426,11 +433,21 @@ function DashboardPage() {
     <div className="space-y-3 sm:space-y-6 px-1 sm:px-0 max-w-[1600px] mx-auto overflow-x-hidden">
       <PageHeader title={`Hello, ${userProfile?.name?.split(' ')[0] || 'Partner'}`} />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-6">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-6">
           <SummaryCard title="Revenue" value={formatKes(stats.totalRevenue)} icon={DollarSign} />
           <SummaryCard title="Profit" value={formatKes(stats.totalProfit)} icon={TrendingUp} />
           <SummaryCard title="Expenses" value={formatKes(stats.totalExpenses)} icon={Wallet} className="border-l-2 border-l-red-500" />
           <SummaryCard title="Owed" value={formatKes(stats.totalDebt)} icon={CircleAlert} />
+          <SummaryCard 
+            title="Low Stock" 
+            value={lowStockCount} 
+            icon={Package} 
+            className={cn(
+              "transition-all",
+              lowStockCount > 0 ? "border-l-4 border-l-red-600 bg-red-50/50" : ""
+            )}
+            description={lowStockCount > 0 ? "Items need restock" : "Inventory healthy"}
+          />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-3 sm:gap-8">

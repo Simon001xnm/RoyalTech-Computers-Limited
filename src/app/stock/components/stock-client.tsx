@@ -1,13 +1,13 @@
 
 'use client';
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useUser, useFirestore, useCollection, useMemoFirebase } from "@/firebase";
 import { collection, query, where, addDoc, updateDoc, doc, deleteDoc } from "firebase/firestore";
 import type { Asset } from "@/types";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { PlusCircle, Search, DownloadCloud } from "lucide-react";
+import { PlusCircle, Search, DownloadCloud, FilterX } from "lucide-react";
 import { LaptopForm } from "./laptop-form";
 import { getLaptopColumns } from "./laptop-columns";
 import { Input } from "@/components/ui/input";
@@ -17,8 +17,12 @@ import { useToast } from "@/hooks/use-toast";
 import { useReactTable, getCoreRowModel, getPaginationRowModel, flexRender, type RowSelectionState, type PaginationState } from "@tanstack/react-table";
 import { DataTablePagination } from "@/components/ui/data-table-pagination";
 import { useSaaS } from "@/components/saas/saas-provider";
+import { useSearchParams } from 'next/navigation';
 
 export function StockClient() {
+  const searchParams = useSearchParams();
+  const highlightedProductId = searchParams.get('productId');
+
   const [searchTerm, setSearchTerm] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
@@ -39,24 +43,35 @@ export function StockClient() {
     return query(collection(firestore, 'assets'), where('tenantId', '==', tenant.id));
   }, [firestore, tenant?.id]);
 
-  const { data: rawAssets, isLoading } = useCollection(assetsQuery);
+  const { data: rawAssets, isLoading } = useCollection<Asset>(assetsQuery);
 
   const filteredAssets = useMemo(() => {
     if (!rawAssets) return [];
     
-    const sorted = [...rawAssets].sort((a, b) => {
+    let results = [...rawAssets];
+
+    // Priority 1: Direct link from notification
+    if (highlightedProductId) {
+        results = results.filter(a => a.id === highlightedProductId);
+    }
+
+    // Priority 2: Text search
+    if (searchTerm) {
+        const lowerSearch = searchTerm.toLowerCase();
+        results = results.filter((asset) =>
+          (asset.model || '').toLowerCase().includes(lowerSearch) ||
+          (asset.serialNumber || '').toLowerCase().includes(lowerSearch) ||
+          (asset.barcode || '').toLowerCase().includes(lowerSearch) ||
+          (asset.sku || '').toLowerCase().includes(lowerSearch)
+        );
+    }
+
+    return results.sort((a, b) => {
         const dateA = a.updatedAt ? new Date(a.updatedAt).getTime() : 0;
         const dateB = b.updatedAt ? new Date(b.updatedAt).getTime() : 0;
         return dateB - dateA;
     });
-
-    return sorted.filter((asset) =>
-      (asset.model || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (asset.serialNumber || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (asset.barcode || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (asset.sku || '').toLowerCase().includes(searchTerm.toLowerCase())
-    );
-  }, [rawAssets, searchTerm]);
+  }, [rawAssets, searchTerm, highlightedProductId]);
 
   const handleFormSubmit = async (data: any) => {
     if (!tenant || !user) return;
@@ -129,14 +144,21 @@ export function StockClient() {
         ActionIcon={PlusCircle}
       />
 
-      <div className="mb-2 sm:mb-4 relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-30" />
-        <Input
-          placeholder="Scan barcode or search model..."
-          value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
-          className="max-w-sm bg-card h-10 sm:h-11 font-medium pl-10 rounded-xl text-sm"
-        />
+      <div className="flex flex-col sm:flex-row items-center gap-3">
+        <div className="flex-1 relative w-full">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-30" />
+            <Input
+            placeholder="Scan barcode or search model..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full bg-card h-10 sm:h-11 font-medium pl-10 rounded-xl text-sm"
+            />
+        </div>
+        {highlightedProductId && (
+            <Button variant="outline" onClick={() => window.location.href = '/stock'} className="h-10 sm:h-11 font-black uppercase text-[10px] tracking-widest border-2">
+                <FilterX className="mr-2 h-4 w-4" /> Clear Focus
+            </Button>
+        )}
       </div>
       
       {isLoading ? (
@@ -146,6 +168,12 @@ export function StockClient() {
         </div>
       ) : (
         <div className="rounded-xl sm:rounded-[2rem] border-none ring-1 ring-black/5 shadow-sm bg-card overflow-hidden">
+            {highlightedProductId && (
+                <div className="bg-primary/5 p-3 border-b flex items-center gap-3">
+                    <Badge className="bg-primary text-white font-black text-[8px] uppercase px-3 h-5">Action Required</Badge>
+                    <p className="text-[10px] font-bold text-primary uppercase">Inspecting item from notification. Update stock below.</p>
+                </div>
+            )}
             <div className="overflow-x-auto no-scrollbar">
                 <Table>
                     <TableHeader className="bg-muted/50">
@@ -162,7 +190,7 @@ export function StockClient() {
                     <TableBody>
                     {table.getRowModel().rows.length > 0 ? (
                         table.getRowModel().rows.map((row) => (
-                        <TableRow key={row.id} data-state={row.getIsSelected() && "selected"}>
+                        <TableRow key={row.id} data-state={row.getIsSelected() && "selected"} className={cn(highlightedProductId === row.original.id ? "bg-primary/5 hover:bg-primary/10" : "")}>
                             {row.getVisibleCells().map((cell) => (
                             <TableCell key={cell.id} className="py-2 sm:py-4 px-2 sm:px-4 text-xs sm:text-sm truncate">
                                 {flexRender(cell.column.columnDef.cell, cell.getContext())}

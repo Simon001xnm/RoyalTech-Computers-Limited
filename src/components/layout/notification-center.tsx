@@ -96,9 +96,9 @@ export function NotificationCenter() {
     if (notif.metadata?.type === 'aging_debt' && notif.metadata?.customerId) {
         setIsOpen(false);
         router.push(`/receivables?customerId=${notif.metadata.customerId}`);
-    } else if (notif.metadata?.type === 'low_stock') {
+    } else if (notif.metadata?.type === 'low_stock' && notif.metadata?.itemId) {
         setIsOpen(false);
-        router.push('/stock');
+        router.push(`/stock?productId=${notif.metadata.itemId}`);
     }
   };
 
