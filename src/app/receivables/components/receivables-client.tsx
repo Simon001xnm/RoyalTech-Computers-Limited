@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -52,12 +53,14 @@ import {
 import { DataTablePagination } from "@/components/ui/data-table-pagination";
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { cn } from '@/lib/utils';
+import { useSearchParams } from 'next/navigation';
 
 export function ReceivablesClient() {
   const { tenant } = useSaaS();
   const { user } = useUser();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const searchParams = useSearchParams();
   
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCustomerId, setSelectedCustomerId] = useState<string | null>(null);
@@ -98,6 +101,14 @@ export function ReceivablesClient() {
     [firestore, tenant?.id]
   );
   const { data: company } = useDoc(companyRef);
+
+  // Handle incoming customerId from notifications
+  useEffect(() => {
+    const cid = searchParams.get('customerId');
+    if (cid) {
+        setSelectedCustomerId(cid);
+    }
+  }, [searchParams]);
 
   const formatKes = (val: number) => {
     return new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES', maximumFractionDigits: 0 }).format(val);

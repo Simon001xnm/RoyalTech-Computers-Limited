@@ -104,7 +104,6 @@ function useSystemIntelligence(tenantId?: string | null) {
                 const subject = `URGENT: Low Stock Alert`;
                 const message = `The item "${asset.model}" has fallen below the threshold. Current quantity: ${asset.currentStock}. Please restock.`;
                 
-                // Check if unread notification already exists to avoid spam
                 const notifRef = collection(firestore, 'notifications');
                 const q = query(notifRef, where('tenantId', '==', tenantId), where('subject', '==', subject), where('read', '==', false), limit(1));
                 const snap = await getDocs(q);
@@ -117,7 +116,8 @@ function useSystemIntelligence(tenantId?: string | null) {
                         priority: 'alert',
                         read: false,
                         createdAt: timestamp,
-                        targetUserId: 'all'
+                        targetUserId: 'all',
+                        metadata: { type: 'low_stock', itemId: asset.id }
                     });
                 }
             }
@@ -128,7 +128,7 @@ function useSystemIntelligence(tenantId?: string | null) {
             const saleDate = parseISO(sale.date);
             if (isBefore(saleDate, monthStart)) {
                 const subject = `Account Audit: Aging Debt`;
-                const message = `Transaction ${sale.invoiceNumber} for ${sale.customerName} has an outstanding balance of KES ${sale.balance.toLocaleString()} carried over from a previous month.`;
+                const message = `Transaction ${sale.invoiceNumber} for ${sale.customerName} has an outstanding balance of KES ${sale.balance.toLocaleString()} carried over from a previous month. Click to view account.`;
 
                 const notifRef = collection(firestore, 'notifications');
                 const q = query(notifRef, where('tenantId', '==', tenantId), where('subject', '==', subject), where('read', '==', false), limit(1));
@@ -142,14 +142,18 @@ function useSystemIntelligence(tenantId?: string | null) {
                         priority: 'important',
                         read: false,
                         createdAt: timestamp,
-                        targetUserId: 'all'
+                        targetUserId: 'all',
+                        metadata: { 
+                            type: 'aging_debt', 
+                            customerId: sale.customerId,
+                            saleId: sale.id 
+                        }
                     });
                 }
             }
         }
     };
 
-    // Run check once every hour while user is active, or on initial load
     performCheck();
   }, [tenantId, user, assets, unpaidSales, firestore]);
 }

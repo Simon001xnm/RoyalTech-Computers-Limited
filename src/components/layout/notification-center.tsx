@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -31,6 +32,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useSaaS } from '@/components/saas/saas-provider';
 import { Input } from '@/components/ui/input';
+import { useRouter } from 'next/navigation';
 
 /**
  * @fileOverview Synchronized Notification Center
@@ -41,6 +43,7 @@ export function NotificationCenter() {
   const { tenant } = useSaaS();
   const firestore = useFirestore();
   const { toast } = useToast();
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
 
   const [replyingTo, setReplyingTo] = useState<string | null>(null);
@@ -74,7 +77,8 @@ export function NotificationCenter() {
 
   const unreadCount = notifications.filter(n => !n.read).length || 0;
 
-  const handleMarkAsRead = async (id: string) => {
+  const handleMarkAsRead = async (id: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
     try {
         const docRef = doc(firestore, 'notifications', id);
         await updateDoc(docRef, { 
@@ -84,7 +88,22 @@ export function NotificationCenter() {
     } catch (e) {}
   };
 
-  const handleDelete = async (id: string) => {
+  const handleNotificationClick = async (notif: any) => {
+    if (!notif.read) {
+        await handleMarkAsRead(notif.id);
+    }
+
+    if (notif.metadata?.type === 'aging_debt' && notif.metadata?.customerId) {
+        setIsOpen(false);
+        router.push(`/receivables?customerId=${notif.metadata.customerId}`);
+    } else if (notif.metadata?.type === 'low_stock') {
+        setIsOpen(false);
+        router.push('/stock');
+    }
+  };
+
+  const handleDelete = async (id: string, e: React.MouseEvent) => {
+      e.stopPropagation();
       try {
           await deleteDoc(doc(firestore, 'notifications', id));
           toast({ title: "Notification Removed" });
@@ -184,8 +203,9 @@ export function NotificationCenter() {
                 {notifications.map(notif => (
                     <div 
                         key={notif.id} 
+                        onClick={() => handleNotificationClick(notif)}
                         className={cn(
-                            "p-5 transition-all group border-l-4",
+                            "p-5 transition-all group border-l-4 cursor-pointer hover:bg-muted/5",
                             notif.read ? "bg-white border-l-transparent" : "bg-primary/5 border-l-primary"
                         )}
                     >
@@ -226,7 +246,7 @@ export function NotificationCenter() {
                                                     variant="outline" 
                                                     size="sm" 
                                                     className="h-6 px-3 text-[8px] font-black uppercase tracking-widest border-2"
-                                                    onClick={() => handleMarkAsRead(notif.id)}
+                                                    onClick={(e) => handleMarkAsRead(notif.id, e)}
                                                 >
                                                     <CheckCircle2 className="h-3 w-3 mr-1" /> Mark Read
                                                 </Button>
@@ -253,7 +273,7 @@ export function NotificationCenter() {
                                                 variant="ghost" 
                                                 size="icon" 
                                                 className="h-7 w-7 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
-                                                onClick={() => handleDelete(notif.id)}
+                                                onClick={(e) => handleDelete(notif.id, e)}
                                             >
                                                 <Trash2 className="h-3.5 w-3.5" />
                                             </Button>
