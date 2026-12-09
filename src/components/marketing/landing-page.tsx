@@ -67,12 +67,12 @@ export function LandingPage() {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 1 }}
             >
-                <div className="relative aspect-[4/3] w-full bg-white rounded-[3rem] shadow-[0_60px_120px_rgba(0,0,0,0.2)] overflow-hidden ring-1 ring-black/5">
+                <div className="relative aspect-[4/3] w-full bg-white rounded-[3rem] shadow-[0_60px_120px_rgba(0,0,0,0.2)] overflow-hidden ring-1 ring-black/5 p-4 bg-muted/10">
                     <img 
-                      src={placeholderImages.branding.hero_ui_main.url} 
-                      alt="Business Hub Fintech Hero" 
-                      className="w-full h-full object-cover transition-transform duration-1000 hover:scale-105"
-                      data-ai-hint="mobile pos terminal payment"
+                      src={placeholderImages.branding.dashboard_preview.url} 
+                      alt="Business Hub Dashboard Hero" 
+                      className="w-full h-full object-cover rounded-[2rem] shadow-inner transition-transform duration-1000 hover:scale-105"
+                      data-ai-hint="analytics dashboard"
                     />
                 </div>
                 <div className="absolute -bottom-6 -right-6 bg-white p-6 rounded-3xl shadow-2xl border border-black/5 z-20 animate-bounce-slow">
