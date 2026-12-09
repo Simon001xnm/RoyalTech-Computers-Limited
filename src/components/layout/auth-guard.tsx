@@ -20,10 +20,38 @@ import { cn } from '@/lib/utils';
 import { useSaaS } from '@/components/saas/saas-provider';
 import { Badge } from '../ui/badge';
 import { SubscriptionPaymentModal } from '@/components/saas/subscription-payment-modal';
-import { startOfMonth, isBefore, parseISO } from 'date-fns';
+import { startOfMonth, isBefore, parseISO, format } from 'date-fns';
 
 const AUTH_PATHS = ['/login', '/signup'];
 const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/legal'];
+
+/**
+ * SystemClock: Real-time date and time display for the navbar.
+ * Shows Day, Date, Year and HH:MM:SS.
+ */
+function SystemClock() {
+    const [time, setTime] = useState(new Date());
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        setMounted(true);
+        const timer = setInterval(() => setTime(new Date()), 1000);
+        return () => clearInterval(timer);
+    }, []);
+
+    if (!mounted) return <div className="hidden lg:block w-32 h-8 bg-muted/10 animate-pulse rounded-lg mx-4" />;
+
+    return (
+        <div className="hidden md:flex flex-col items-end px-3 sm:px-4 border-l border-white/5 h-10 justify-center">
+            <p className="text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-red-600 leading-none">
+                {format(time, 'EEEE, MMM dd')}
+            </p>
+            <p className="text-[8px] sm:text-[9px] font-bold text-muted-foreground uppercase tracking-tight mt-1 leading-none">
+                {format(time, 'yyyy')} | <span className="font-mono text-foreground">{format(time, 'hh:mm:ss a')}</span>
+            </p>
+        </div>
+    );
+}
 
 function ScannerStatus() {
     const [isConnected, setIsConnected] = useState(false);
@@ -274,6 +302,7 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
             </div>
             
             <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
+                <SystemClock />
                 <NotificationCenter />
                 {user && (
                 <DropdownMenu>
