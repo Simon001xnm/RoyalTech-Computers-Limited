@@ -190,8 +190,8 @@ export function NotificationCenter() {
                 </Button>
             )}
           </div>
-          <SheetDescription className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-            Automated intelligence & staff updates
+          <SheetDescription className="sr-only">
+            Active system alerts and staff messages.
           </SheetDescription>
         </SheetHeader>
         

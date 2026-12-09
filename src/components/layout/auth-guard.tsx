@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
@@ -9,7 +10,7 @@ import { APP_NAME } from '@/lib/constants';
 import Link from 'next/link';
 import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Button } from '../ui/button';
-import { LogOut, Building2, Wifi, WifiOff, Barcode, Shield, Settings, Zap, Clock } from 'lucide-react';
+import { LogOut, Building2, Wifi, WifiOff, Barcode, Shield, Settings, Zap, Clock, Search } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { doc, collection, query, where, addDoc, getDocs, limit } from 'firebase/firestore';
 import type { User as AppUser, Company, Asset, Sale } from '@/types';
@@ -293,10 +294,10 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
                 </Link>
             </div>
 
-            <div className="flex items-center gap-2 flex-1 max-w-[600px] px-4">
+            <div className="flex items-center gap-2 flex-1 max-w-[300px] px-4">
                 <div className="relative w-full">
-                    <Barcode className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-primary opacity-40" />
-                    <Input placeholder="SCAN/TYPE CODE..." value={barcodeBuffer} onChange={(e) => setBarcodeBuffer(e.target.value)} className="h-8 sm:h-11 pl-8 bg-muted/20 border-none font-black text-[8px] sm:text-[10px] rounded-xl" />
+                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-primary opacity-40" />
+                    <Input placeholder="" value={barcodeBuffer} onChange={(e) => setBarcodeBuffer(e.target.value)} className="h-8 sm:h-9 pl-8 bg-muted/20 border-none font-black text-[8px] sm:text-[10px] rounded-xl" />
                 </div>
                 <ScannerStatus />
             </div>
