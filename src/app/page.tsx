@@ -113,7 +113,7 @@ function RootPageContent() {
 
   if (isUserLoading) {
     return (
-        <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white">
+        <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white space-y-8 animate-in fade-in duration-1000">
             <div className="relative h-20 w-20 sm:h-24 sm:w-24">
                 <div className="absolute inset-0 border-4 border-white/10 rounded-full" />
                 <div className="absolute inset-0 border-4 border-t-white rounded-full animate-spin shadow-[0_0_15px_rgba(255,255,255,0.5)]" />
@@ -164,7 +164,7 @@ function DashboardPage() {
   const [exportType, setExportType] = useState<'A4' | 'Thermal'>('A4');
   const [cart, setCart] = useState<any[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<any>(null);
-  const [isProcessingSale, setIsProcessingSale] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [productSearchOpen, setProductSearchOpen] = useState(false);
   const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
   const [posAction, setPosAction] = useState<DocumentType | null>(null);
@@ -231,7 +231,7 @@ function DashboardPage() {
 
   const handleFinishSale = async () => {
     if (!tenant || !user || !selectedCustomer || cart.length === 0 || !posAction) return;
-    setIsProcessingSale(true);
+    setIsProcessing(true);
     try {
         const batch = writeBatch(firestore); const timestamp = new Date().toISOString(); const typeCount = documents?.filter(d => d.type === posAction).length || 0; const docTitle = `${posAction} #${String(typeCount + 1).padStart(3, '0')}`;
         const documentDataPayload = { tenantId: tenant.id, type: posAction, title: docTitle, generatedDate: timestamp, relatedTo: selectedCustomer.name, data: { items: cart.map(i => ({ ...i, productId: i.id, type: 'asset' })), subtotal: cartSubtotal, vat: cartVat, total: cartTotal, amountPaid: posAction === 'Receipt' ? cartTotal : 0, balance: posAction === 'Receipt' ? 0 : cartTotal, customer: selectedCustomer, applyVat, invoiceNumber: docTitle, paymentMethod: 'Cash', workspace: workspaceProfile ? { name: workspaceProfile.name || '', address: workspaceProfile.address || '', phone: workspaceProfile.phone || '', email: workspaceProfile.email || '', logoUrl: workspaceProfile.logoUrl || null } : null }, createdAt: timestamp, createdBy: { uid: user.uid, name: user.displayName || 'User' } };
@@ -241,7 +241,7 @@ function DashboardPage() {
             for (const item of cart) { const productRef = doc(firestore, 'assets', item.id); const currentProduct = assets?.find(p => p.id === item.id); if (currentProduct) batch.update(productRef, { quantity: (currentProduct.quantity || 0) - item.quantity, updatedAt: timestamp }); }
         }
         await batch.commit(); setCart([]); setSelectedCustomer(null); setPosAction(null); toast({ title: `Transaction Processed` });
-    } catch (e: any) { toast({ variant: 'destructive', title: "Process Failed" }); } finally { setIsProcessingSale(false); }
+    } catch (e: any) { toast({ variant: 'destructive', title: "Process Failed" }); } finally { setIsProcessing(false); }
   };
 
   const handleDownloadPdf = async (docObj: AppDocument, type: 'A4' | 'Thermal' = 'A4') => {
@@ -255,13 +255,13 @@ function DashboardPage() {
   };
 
   const handleGenerateDelivery = async (originDoc: AppDocument) => {
-    if (!tenant || !user) return; setIsProcessingSale(true);
+    if (!tenant || !user) return; setIsProcessing(true);
     try {
         const timestamp = new Date().toISOString(); const typeCount = documents?.filter(d => d.type === 'DeliveryNote').length || 0; const docTitle = `Delivery Note #${String(typeCount + 1).padStart(3, '0')}`;
         const deliveryData = { ...originDoc.data, type: 'DeliveryNote', title: docTitle, generatedDate: timestamp };
         await addDoc(collection(firestore, 'documents'), { tenantId: tenant.id, type: 'DeliveryNote', title: docTitle, generatedDate: timestamp, relatedTo: originDoc.relatedTo, data: deliveryData, createdAt: timestamp, createdBy: { uid: user.uid, name: user.displayName || 'User' } });
         toast({ title: "Delivery Note Generated" });
-    } catch (e) { toast({ variant: 'destructive', title: "Failed to generate" }); } finally { setIsProcessingSale(false); }
+    } catch (e) { toast({ variant: 'destructive', title: "Failed to generate" }); } finally { setIsProcessing(false); }
   };
 
   const renderPdfPreview = () => {
