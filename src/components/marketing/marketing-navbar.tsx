@@ -3,61 +3,69 @@
 
 import React from 'react';
 import { Button } from '@/components/ui/button';
-import { ArrowRight } from 'lucide-react';
+import { Building2, ArrowRight, LayoutDashboard, Menu } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/utils';
+import { useUser } from '@/firebase';
 import { motion } from 'framer-motion';
 
-interface MarketingNavbarProps {
-    isDark: boolean;
-    onToggleTheme: () => void;
-}
+export function MarketingNavbar() {
+  const { user } = useUser();
 
-export function MarketingNavbar({ isDark }: MarketingNavbarProps) {
   const navLinks = [
-    { name: 'Work', href: '/#work' },
-    { name: 'Services', href: '/solutions' },
-    { name: 'Process', href: '/#process' },
+    { name: 'Solutions', href: '/solutions' },
+    { name: 'Resources', href: '/resources/docs' },
+    { name: 'Support', href: '/support/contact' },
     { name: 'About', href: '/company/about' },
-    { name: 'Blog', href: '/resources/blog' },
   ];
 
   return (
-    <div className="fixed top-0 w-full z-50 px-6 py-6">
+    <div className="fixed top-0 w-full z-50 px-4 sm:px-6 py-4 sm:py-6">
         <motion.nav 
             initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            className="max-w-7xl mx-auto h-16 flex items-center justify-between px-6 rounded-full border border-black/5 bg-white/70 backdrop-blur-xl shadow-sm"
+            className="max-w-7xl mx-auto h-16 sm:h-20 flex items-center justify-between px-4 sm:px-8 rounded-2xl sm:rounded-full border border-black/5 bg-white/80 backdrop-blur-xl shadow-lg"
         >
-            <Link href="/" className="flex items-center gap-2 group">
-                <div className="w-8 h-8 bg-[#3f48cc] rounded-lg flex items-center justify-center rotate-3 group-hover:rotate-0 transition-transform">
-                    <div className="w-4 h-4 border-2 border-white rounded-sm" />
+            <Link href="/" className="flex items-center gap-2 group shrink-0">
+                <div className="w-8 h-8 sm:w-10 sm:h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-105">
+                    <Building2 className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                 </div>
-                <span className="font-black text-lg tracking-tighter text-black">Patchwork Labs</span>
+                <span className="font-black text-base sm:text-xl tracking-tighter text-foreground uppercase">Business Hub</span>
             </Link>
             
-            <div className="hidden md:flex items-center gap-8">
+            <div className="hidden lg:flex items-center gap-8">
                 {navLinks.map((link) => (
                     <Link 
                         key={link.name} 
                         href={link.href} 
-                        className="text-[13px] font-medium text-gray-600 hover:text-black transition-colors"
+                        className="text-[11px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors"
                     >
                         {link.name}
                     </Link>
                 ))}
             </div>
             
-            <div className="flex items-center gap-3">
-                <Button variant="outline" className="hidden sm:flex rounded-full px-6 h-10 border-gray-200 text-gray-700 font-bold text-xs">
-                    Contact
-                </Button>
-                <Button asChild className="rounded-full px-6 h-10 bg-[#3f48cc] text-white hover:bg-[#353da6] font-bold text-xs gap-2 group">
-                    <Link href="/signup">
-                        Start a project
-                        <ArrowRight className="h-3.5 w-3.5 group-hover:translate-x-0.5 transition-transform" />
-                    </Link>
-                </Button>
+            <div className="flex items-center gap-2 sm:gap-4">
+                {user ? (
+                    <Button asChild className="h-10 sm:h-12 px-5 sm:px-8 rounded-xl sm:rounded-full bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl hover:bg-primary/90 transition-all active:scale-95">
+                        <Link href="/">
+                            Enter Hub
+                            <LayoutDashboard className="ml-2 h-4 w-4" />
+                        </Link>
+                    </Button>
+                ) : (
+                    <>
+                        <Button variant="ghost" asChild className="hidden sm:flex font-black uppercase text-[10px] tracking-widest h-12 px-6 rounded-full">
+                            <Link href="/login">Login</Link>
+                        </Button>
+                        <Button asChild className="h-10 sm:h-12 px-6 sm:px-10 rounded-xl sm:rounded-full bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl hover:bg-primary/90 transition-all active:scale-95">
+                            <Link href="/signup">
+                                Get Started
+                                <ArrowRight className="ml-2 h-4 w-4" />
+                            </Link>
+                        </Button>
+                    </>
+                )}
             </div>
         </motion.nav>
     </div>
