@@ -1,20 +1,26 @@
-/**
- * Business Hub Service Worker
- * Basic PWA implementation for "Add to Home Screen" support.
- */
-
-const CACHE_NAME = 'bh-v1';
+const CACHE_NAME = 'business-hub-cache-v1';
+const ASSETS_TO_CACHE = [
+  '/',
+  '/manifest.json',
+  '/icon.png'
+];
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
-});
-
-self.addEventListener('activate', (event) => {
-  event.waitUntil(clients.claim());
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => {
+      return cache.addAll(ASSETS_TO_CACHE);
+    })
+  );
 });
 
 self.addEventListener('fetch', (event) => {
-  // Pass-through for all requests. 
-  // Firestore handles its own persistence via IndexedDB.
-  return;
+  event.respondWith(
+    caches.match(event.request).then((response) => {
+      return response || fetch(event.request);
+    }).catch(() => {
+      if (event.request.mode === 'navigate') {
+        return caches.match('/');
+      }
+    })
+  );
 });

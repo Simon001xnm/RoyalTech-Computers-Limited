@@ -20,7 +20,7 @@ const VERSION = "3.26";
 
 export const metadata: Metadata = {
   title: {
-    default: `Shop Manager Kenya - Best Business Management & POS System in Nairobi`,
+    default: `${APP_NAME} - Best Business Management & POS System in Nairobi`,
     template: `%s | ${APP_NAME}`,
   },
   description: `The #1 Business Management System for Kenyan SMEs. Integrated POS, Inventory, and Accounting for shops in Nairobi, Mombasa, and Nakuru. Seamless M-Pesa reconciliation and KRA compliant reporting.`,
@@ -63,7 +63,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <link rel="icon" href="/favicon.ico" />
+        <link rel="icon" href="/icon.png" />
+        <link rel="apple-touch-icon" href="/icon.png" />
         <script
           dangerouslySetInnerHTML={{
             __html: `

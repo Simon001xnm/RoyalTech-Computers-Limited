@@ -79,4 +79,4 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'settings', href: '/profile', label: 'Shop Settings', icon: Settings },
 ];
 
-export const APP_NAME = "Shop Manager";
+export const APP_NAME = "BUSINESS HUB ERP";
