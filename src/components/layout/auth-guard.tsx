@@ -15,6 +15,7 @@ import { doc, collection, query, where, addDoc, getDocs, limit } from 'firebase/
 import type { User as AppUser, Company, Asset, Sale } from '@/types';
 import { logger } from '@/lib/logger';
 import { NotificationCenter } from '@/components/layout/notification-center';
+import { PwaInstallButton } from '@/components/layout/pwa-install-button';
 import { Input } from '../ui/input';
 import { cn } from '@/lib/utils';
 import { useSaaS } from '@/components/saas/saas-provider';
@@ -304,6 +305,7 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
             </div>
             
             <div className="flex items-center gap-1.5 sm:gap-4 shrink-0">
+                <PwaInstallButton className="hidden sm:flex" />
                 <SystemClock />
                 <NotificationCenter />
                 {user && (
@@ -334,6 +336,9 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
                             </DropdownMenuItem>
                         </Link>
                     )}
+                    <DropdownMenuItem className="sm:hidden cursor-pointer font-bold text-xs uppercase tracking-tight py-2 p-0">
+                        <PwaInstallButton className="w-full justify-start rounded-none px-2 h-10" variant="ghost" />
+                    </DropdownMenuItem>
                     <DropdownMenuItem onClick={handleLogout} className="text-destructive focus:text-destructive cursor-pointer font-bold text-xs uppercase tracking-tight py-2" data-logout-btn>
                         <LogOut className="mr-2 h-4 w-4" />
                         <span>Exit Hub</span>

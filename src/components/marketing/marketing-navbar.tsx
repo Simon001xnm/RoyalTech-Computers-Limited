@@ -1,4 +1,3 @@
-
 'use client';
 
 import React from 'react';
@@ -8,6 +7,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/utils';
 import { useUser } from '@/firebase';
 import { motion } from 'framer-motion';
+import { PwaInstallButton } from '@/components/layout/pwa-install-button';
 
 export function MarketingNavbar() {
   const { user } = useUser();
@@ -49,6 +49,8 @@ export function MarketingNavbar() {
             </div>
             
             <div className="flex items-center gap-2 sm:gap-4">
+                <PwaInstallButton variant="outline" className="hidden sm:flex border-primary/20 text-primary hover:bg-primary hover:text-white" />
+                
                 {user ? (
                     <Button asChild className="h-10 sm:h-12 px-5 sm:px-8 rounded-xl sm:rounded-full bg-primary text-white font-black uppercase text-[10px] tracking-widest shadow-xl hover:bg-primary/90 transition-all active:scale-95">
                         <Link href="/">
