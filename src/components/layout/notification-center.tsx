@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react';
 import { useUser, useFirestore, useCollection, useMemoFirebase } from '@/firebase';
-import { collection, query, where, updateDoc, doc, writeBatch, arrayUnion } from 'firebase/firestore';
+import { collection, query, where, updateDoc, doc, writeBatch, arrayUnion, deleteDoc } from 'firebase/firestore';
 import { 
     Bell, 
     BellRing, 
@@ -12,7 +12,8 @@ import {
     MailOpen, 
     Trash2,
     Send,
-    Loader2
+    Loader2,
+    CheckCircle2
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,8 +34,7 @@ import { Input } from '@/components/ui/input';
 
 /**
  * @fileOverview Synchronized Notification Center
- * Handles real-time alerts, unread counts, and bi-directional support replies.
- * Updated to support user-specific directed notifications.
+ * Handles real-time alerts, unread counts, and automated inventory/debt notifications.
  */
 export function NotificationCenter() {
   const { user } = useUser();
@@ -60,7 +60,6 @@ export function NotificationCenter() {
   const notifications = useMemo(() => {
     if (!rawNotifications || !user) return [];
     
-    // Filter out notifications targeted at other specific users
     return rawNotifications
         .filter(n => {
             if (!n.targetUserId || n.targetUserId === 'all') return true;
@@ -76,11 +75,20 @@ export function NotificationCenter() {
   const unreadCount = notifications.filter(n => !n.read).length || 0;
 
   const handleMarkAsRead = async (id: string) => {
-    const docRef = doc(firestore, 'notifications', id);
-    updateDoc(docRef, { 
-        read: true, 
-        updatedAt: new Date().toISOString() 
-    });
+    try {
+        const docRef = doc(firestore, 'notifications', id);
+        await updateDoc(docRef, { 
+            read: true, 
+            updatedAt: new Date().toISOString() 
+        });
+    } catch (e) {}
+  };
+
+  const handleDelete = async (id: string) => {
+      try {
+          await deleteDoc(doc(firestore, 'notifications', id));
+          toast({ title: "Notification Removed" });
+      } catch (e) {}
   };
 
   const handleSendReply = async (id: string) => {
@@ -150,7 +158,7 @@ export function NotificationCenter() {
           )}
         </Button>
       </SheetTrigger>
-      <SheetContent className="sm:max-w-md p-0 flex flex-col border-l shadow-2xl">
+      <SheetContent className="w-[95vw] sm:max-w-md p-0 flex flex-col border-l shadow-2xl">
         <SheetHeader className="p-6 border-b bg-muted/10">
           <div className="flex items-center justify-between">
             <SheetTitle className="text-xl font-black uppercase tracking-tighter flex items-center gap-2">
@@ -164,7 +172,7 @@ export function NotificationCenter() {
             )}
           </div>
           <SheetDescription className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-            Support bridge to platform controllers
+            Automated intelligence & staff updates
           </SheetDescription>
         </SheetHeader>
         
@@ -180,7 +188,6 @@ export function NotificationCenter() {
                             "p-5 transition-all group border-l-4",
                             notif.read ? "bg-white border-l-transparent" : "bg-primary/5 border-l-primary"
                         )}
-                        onClick={() => !notif.read && handleMarkAsRead(notif.id)}
                     >
                         <div className="flex items-start gap-4">
                             <div className="mt-1 shrink-0">
@@ -192,9 +199,6 @@ export function NotificationCenter() {
                                         <p className={cn("text-sm font-bold truncate", !notif.read && "text-primary uppercase")}>
                                             {notif.subject}
                                         </p>
-                                        {notif.targetUserId && notif.targetUserId !== 'all' && (
-                                            <Badge variant="outline" className="text-[6px] font-black uppercase h-3 px-1 border-primary/20 text-primary">Private</Badge>
-                                        )}
                                     </div>
                                     <span className="text-[10px] font-medium text-muted-foreground shrink-0">
                                         {notif.createdAt ? format(parseISO(notif.createdAt), 'MMM d') : 'Just now'}
@@ -217,27 +221,43 @@ export function NotificationCenter() {
                                 <div className="pt-4 flex flex-col gap-4">
                                     <div className="flex items-center justify-between">
                                         <div className="flex gap-2">
-                                            <Badge variant="secondary" className="text-[8px] font-black uppercase py-0 px-2 h-4 border-none opacity-80">
-                                                REF: {notif.id.slice(0, 8)}
-                                            </Badge>
-                                            {!notif.read && (
-                                                <Badge variant="default" className="text-[8px] font-black uppercase py-0 px-2 h-4 animate-pulse">NEW</Badge>
+                                            {!notif.read ? (
+                                                <Button 
+                                                    variant="outline" 
+                                                    size="sm" 
+                                                    className="h-6 px-3 text-[8px] font-black uppercase tracking-widest border-2"
+                                                    onClick={() => handleMarkAsRead(notif.id)}
+                                                >
+                                                    <CheckCircle2 className="h-3 w-3 mr-1" /> Mark Read
+                                                </Button>
+                                            ) : (
+                                                <Badge variant="outline" className="text-[8px] font-black uppercase py-0 px-2 h-5 border-none opacity-40">Reviewed</Badge>
                                             )}
                                         </div>
                                         
-                                        {replyingTo !== notif.id && (
+                                        <div className="flex gap-1">
+                                            {replyingTo !== notif.id && !notif.subject.includes('Low Stock') && !notif.subject.includes('Debt') && (
+                                                <Button 
+                                                    variant="ghost" 
+                                                    size="sm" 
+                                                    className="h-7 text-[8px] font-black uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setReplyingTo(notif.id);
+                                                    }}
+                                                >
+                                                    Reply
+                                                </Button>
+                                            )}
                                             <Button 
                                                 variant="ghost" 
-                                                size="sm" 
-                                                className="h-7 text-[8px] font-black uppercase tracking-widest opacity-0 group-hover:opacity-100 transition-opacity"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setReplyingTo(notif.id);
-                                                }}
+                                                size="icon" 
+                                                className="h-7 w-7 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
+                                                onClick={() => handleDelete(notif.id)}
                                             >
-                                                Reply to Support
+                                                <Trash2 className="h-3.5 w-3.5" />
                                             </Button>
-                                        )}
+                                        </div>
                                     </div>
 
                                     {replyingTo === notif.id && (
@@ -270,7 +290,7 @@ export function NotificationCenter() {
                 </div>
                 <p className="text-sm font-bold text-muted-foreground uppercase tracking-widest">Inbox Empty</p>
                 <p className="text-xs text-muted-foreground mt-2 max-w-[200px] mx-auto">
-                    No active support messages or system alerts.
+                    No active system alerts or staff messages.
                 </p>
             </div>
           )}
@@ -278,7 +298,7 @@ export function NotificationCenter() {
         
         <div className="p-4 border-t bg-muted/30 text-center">
             <p className="text-[9px] font-black uppercase text-muted-foreground tracking-tighter opacity-50">
-                active secure bridge &bull; shop node {tenant?.id?.slice(0,8)}
+                active secure bridge & bull; shop node {tenant?.id?.slice(0,8)}
             </p>
         </div>
       </SheetContent>

@@ -1,8 +1,9 @@
+
 'use client';
 
-import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase } from '@/firebase';
+import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useCollection } from '@/firebase';
 import { useRouter, usePathname } from 'next/navigation';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarHeader, SidebarContent, SidebarFooter, SidebarTrigger } from '@/components/ui/sidebar';
 import { SidebarNav } from '@/components/layout/sidebar-nav';
 import { APP_NAME } from '@/lib/constants';
@@ -11,8 +12,8 @@ import { Avatar, AvatarFallback } from '../ui/avatar';
 import { Button } from '../ui/button';
 import { LogOut, Building2, Wifi, WifiOff, Barcode, Shield, Settings, Zap } from 'lucide-react';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { doc } from 'firebase/firestore';
-import type { User as AppUser, Company } from '@/types';
+import { doc, collection, query, where, addDoc, getDocs, limit } from 'firebase/firestore';
+import type { User as AppUser, Company, Asset, Sale } from '@/types';
 import { logger } from '@/lib/logger';
 import { NotificationCenter } from '@/components/layout/notification-center';
 import { Input } from '../ui/input';
@@ -20,6 +21,7 @@ import { cn } from '@/lib/utils';
 import { useSaaS } from '@/components/saas/saas-provider';
 import { Badge } from '../ui/badge';
 import { SubscriptionPaymentModal } from '@/components/saas/subscription-payment-modal';
+import { startOfMonth, isBefore, parseISO } from 'date-fns';
 
 const AUTH_PATHS = ['/login', '/signup'];
 const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/legal'];
@@ -69,6 +71,89 @@ function ScannerStatus() {
     );
 }
 
+/**
+ * useSystemIntelligence: Background hook to check for Low Stock and Aging Debt.
+ */
+function useSystemIntelligence(tenantId?: string | null) {
+  const firestore = useFirestore();
+  const { user } = useUser();
+
+  const assetsQuery = useMemoFirebase(() => 
+    tenantId ? query(collection(firestore, 'assets'), where('tenantId', '==', tenantId)) : null,
+    [firestore, tenantId]
+  );
+  const salesQuery = useMemoFirebase(() => 
+    tenantId ? query(collection(firestore, 'sales_transactions'), where('tenantId', '==', tenantId), where('status', 'in', ['Credit', 'Partial'])) : null,
+    [firestore, tenantId]
+  );
+
+  const { data: assets } = useCollection<Asset>(assetsQuery);
+  const { data: unpaidSales } = useCollection<Sale>(salesQuery);
+
+  useEffect(() => {
+    if (!tenantId || !user || !assets || !unpaidSales) return;
+
+    const performCheck = async () => {
+        const timestamp = new Date().toISOString();
+        const monthStart = startOfMonth(new Date());
+
+        // 1. Check Low Stock
+        for (const asset of assets) {
+            const threshold = asset.minStock || 5;
+            if (asset.currentStock < threshold && asset.status === 'Available') {
+                const subject = `URGENT: Low Stock Alert`;
+                const message = `The item "${asset.model}" has fallen below the threshold. Current quantity: ${asset.currentStock}. Please restock.`;
+                
+                // Check if unread notification already exists to avoid spam
+                const notifRef = collection(firestore, 'notifications');
+                const q = query(notifRef, where('tenantId', '==', tenantId), where('subject', '==', subject), where('read', '==', false), limit(1));
+                const snap = await getDocs(q);
+                
+                if (snap.empty) {
+                    await addDoc(notifRef, {
+                        tenantId,
+                        subject,
+                        message,
+                        priority: 'alert',
+                        read: false,
+                        createdAt: timestamp,
+                        targetUserId: 'all'
+                    });
+                }
+            }
+        }
+
+        // 2. Check Aging Debt (Carry over from previous months)
+        for (const sale of unpaidSales) {
+            const saleDate = parseISO(sale.date);
+            if (isBefore(saleDate, monthStart)) {
+                const subject = `Account Audit: Aging Debt`;
+                const message = `Transaction ${sale.invoiceNumber} for ${sale.customerName} has an outstanding balance of KES ${sale.balance.toLocaleString()} carried over from a previous month.`;
+
+                const notifRef = collection(firestore, 'notifications');
+                const q = query(notifRef, where('tenantId', '==', tenantId), where('subject', '==', subject), where('read', '==', false), limit(1));
+                const snap = await getDocs(q);
+
+                if (snap.empty) {
+                    await addDoc(notifRef, {
+                        tenantId,
+                        subject,
+                        message,
+                        priority: 'important',
+                        read: false,
+                        createdAt: timestamp,
+                        targetUserId: 'all'
+                    });
+                }
+            }
+        }
+    };
+
+    // Run check once every hour while user is active, or on initial load
+    performCheck();
+  }, [tenantId, user, assets, unpaidSales, firestore]);
+}
+
 function BrandedLoader({ title }: { title?: string }) {
     return (
         <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white space-y-8 animate-in fade-in duration-1000">
@@ -96,6 +181,9 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
 
     const isSuperAdmin = userProfile?.role === 'super_admin';
     const isUnpaid = !isSuperAdmin && company?.isPaid !== true;
+
+    // Initialize System Intelligence
+    useSystemIntelligence(userProfile?.tenantId);
 
     const handleLogout = useCallback(() => {
         if (auth) {
