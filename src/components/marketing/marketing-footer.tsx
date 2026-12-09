@@ -64,8 +64,7 @@ export function MarketingFooter() {
         </div>
 
         <div className="flex items-center gap-6 order-1 md:order-2">
-            {/* Small 1cm x 1cm (approx 38px) rotated video */}
-            <div className="w-[38px] h-[38px] rounded-lg overflow-hidden rotate-180 border border-black/5 shadow-sm">
+            <div className="w-[60px] h-[60px] rounded-xl overflow-hidden rotate-180 border-2 border-black/5 shadow-xl bg-black">
                 <video 
                     autoPlay 
                     loop 
