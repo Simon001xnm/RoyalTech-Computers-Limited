@@ -289,10 +289,11 @@ export function PosClient() {
   };
 
   return (
-    <div className="space-y-4 overflow-x-hidden pb-10 px-1 sm:px-0">
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-4 sm:gap-8">
-        <div className="space-y-4">
-            <Card className="shadow-sm border-none ring-1 ring-black/5 overflow-hidden bg-white rounded-xl sm:rounded-[2rem]">
+    <div className="space-y-4 sm:space-y-8 overflow-x-hidden pb-10 px-1 sm:px-0 max-w-[1600px] mx-auto">
+      <div className="grid grid-cols-1 lg:grid-cols-10 gap-4 sm:gap-8 items-stretch">
+        {/* Main POS Workspace - 60% */}
+        <div className="lg:col-span-6 flex flex-col h-full">
+            <Card className="shadow-sm border-none ring-1 ring-black/5 overflow-hidden bg-white rounded-xl sm:rounded-[2rem] flex flex-col h-full">
                 <CardHeader className="bg-muted/10 p-4 sm:p-5 border-b">
                     <div className="flex items-center justify-between gap-4">
                         <div className="flex items-center gap-3 overflow-hidden">
@@ -310,7 +311,7 @@ export function PosClient() {
                         </Popover>
                     </div>
                 </CardHeader>
-                <CardContent className="p-0 space-y-0">
+                <CardContent className="p-0 flex-grow flex flex-col">
                     <div className="p-3 sm:p-5 border-b bg-muted/5 sticky top-0 z-20">
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-30" />
@@ -323,7 +324,7 @@ export function PosClient() {
                             />
                         </div>
                     </div>
-                    <ScrollArea className="h-[300px] sm:h-[450px] w-full p-4 sm:p-5">
+                    <ScrollArea className="h-[300px] sm:h-[400px] w-full p-4 sm:p-5 flex-grow">
                         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                             {filteredCatalog.map(p => (
                                 <button key={p.id} onClick={() => handleSelectProduct(p)} className="flex flex-col items-start p-3 bg-white rounded-xl border border-black/5 shadow-sm hover:ring-2 hover:ring-primary/20 transition-all text-left group overflow-hidden relative text-foreground">
@@ -339,7 +340,7 @@ export function PosClient() {
                         </div>
                     </ScrollArea>
                     <div className="border-t">
-                        <div className="min-h-[200px] overflow-x-auto no-scrollbar">
+                        <div className="min-h-[150px] overflow-x-auto no-scrollbar">
                             <Table>
                                 <TableHeader className="bg-muted/50"><TableRow><TableHead className="text-[11px] font-bold whitespace-nowrap px-4 py-4">Item</TableHead><TableHead className="w-28 text-center text-[11px] font-bold px-1 py-4">Qty</TableHead><TableHead className="w-20 text-right text-[11px] font-bold px-1 py-4">Rate</TableHead><TableHead className="w-24 text-right text-[11px] font-bold px-4 py-4">Total</TableHead><TableHead className="w-8 py-4"></TableHead></TableRow></TableHeader>
                                 <TableBody>
@@ -353,12 +354,13 @@ export function PosClient() {
                     </div>
                 </CardContent>
             </Card>
-            <RecentSales onViewReceipt={() => {}} />
         </div>
-        <div className="space-y-4 sm:space-y-6">
-            <Card className="shadow-xl border-none ring-1 ring-black/5 flex flex-col h-fit bg-white rounded-xl sm:rounded-[2rem]">
-                <CardHeader className="bg-primary/5 py-4 px-5 border-b"><div className="flex items-center justify-between"><CardTitle className="text-sm font-bold text-primary">Summary</CardTitle><div className="flex items-center gap-2"><Switch checked={applyVat} onCheckedChange={setApplyVat} id="vat-mode-main" className="scale-75" /><Label htmlFor="vat-mode-main" className="text-[11px] font-semibold cursor-pointer">16% VAT</Label></div></div></CardHeader>
-                <CardContent className="p-5 sm:p-8 space-y-6">
+
+        {/* Payment & Summary - 40% */}
+        <div className="lg:col-span-4 flex flex-col h-full">
+            <Card className="shadow-xl border-none ring-1 ring-black/5 flex flex-col h-full bg-white rounded-xl sm:rounded-[2rem]">
+                <CardHeader className="bg-primary/5 py-4 px-5 border-b"><div className="flex items-center justify-between"><CardTitle className="text-sm font-bold text-primary">Transaction Summary</CardTitle><div className="flex items-center gap-2"><Switch checked={applyVat} onCheckedChange={setApplyVat} id="vat-mode-main" className="scale-75" /><Label htmlFor="vat-mode-main" className="text-[11px] font-semibold cursor-pointer">16% VAT</Label></div></div></CardHeader>
+                <CardContent className="p-5 sm:p-8 space-y-6 flex-grow overflow-y-auto no-scrollbar">
                     <div className="space-y-3">
                         <div className="flex justify-between text-xs font-medium opacity-50"><span>Subtotal</span><span>KES {subtotal.toLocaleString()}</span></div>
                         <div className="flex justify-between items-center gap-4"><span className="text-xs font-medium opacity-50">Discount</span><Input type="number" value={discount || ''} onChange={e => setDiscount(parseFloat(e.target.value) || 0)} className="h-9 w-24 text-right font-bold rounded-lg text-sm" placeholder="0.00" /></div>
@@ -369,15 +371,20 @@ export function PosClient() {
                         <p className="text-[11px] font-bold text-muted-foreground tracking-widest text-center opacity-60 uppercase">Payment Method</p>
                         <div className="grid grid-cols-2 gap-2">{(['Cash', 'M-Pesa', 'Bank', 'Card'] as const).map(m => (<Button key={m} variant={activePaymentMethod === m ? 'default' : 'outline'} size="sm" className="h-11 text-xs font-semibold rounded-xl border-2" onClick={() => setActivePaymentMethod(m)}>{m}</Button>))}</div>
                         {activePaymentMethod && (<div className="p-4 bg-muted/30 rounded-2xl space-y-4 border-2 border-primary/10 animate-in fade-in slide-in-from-top-2 duration-300 shadow-inner"><div className="flex justify-between items-center"><Label className="text-xs font-bold">{activePaymentMethod} Amount</Label><button onClick={() => setActivePaymentMethod(null)}><X className="h-4 w-4 opacity-30" /></button></div><Input type="number" placeholder="Enter amount..." value={currentPaymentAmount} onChange={e => setCurrentPaymentAmount(e.target.value)} className="h-14 text-xl font-black bg-white rounded-xl" autoFocus />{['M-Pesa', 'Bank', 'Card'].includes(activePaymentMethod) && <Input placeholder="Reference ID" value={currentPaymentRef} onChange={e => setCurrentPaymentRef(e.target.value)} className="h-10 font-mono text-xs bg-white rounded-xl uppercase" />}<Button className="w-full h-11 font-bold text-sm shadow-md rounded-xl" onClick={handleAddPayment}>Confirm Amount</Button></div>)}
-                        <div className="space-y-2 max-h-[180px] overflow-y-auto no-scrollbar">{payments.map((p, idx) => (<div key={idx} className="flex justify-between items-center p-3.5 bg-card rounded-xl border border-black/5 shadow-sm group hover:ring-2 hover:ring-primary/5 transition-all"><div className="flex flex-col"><span className="text-xs font-bold">{p.method}</span>{p.reference && <span className="text-[10px] opacity-40 font-mono uppercase truncate max-w-[120px]">{p.reference}</span>}</div><div className="flex items-center gap-3"><span className="text-sm font-bold text-primary">KES {p.amount.toLocaleString()}</span><button onClick={() => setPayments(payments.filter((_, i) => i !== idx))}><Trash2 className="h-4 w-4 text-destructive/30 hover:text-destructive transition-colors" /></button></div></div>))}</div>
-                    </div>
-                    <div className="pt-6 mt-auto border-t border-black/5 space-y-3">
-                        <div className="flex justify-between items-center p-4 bg-black text-white rounded-2xl shadow-lg"><div><p className="text-[9px] font-bold uppercase opacity-40 mb-1 tracking-wide">Balance Due</p><p className={cn("text-xl font-bold tabular-nums", remainingBalance > 0 ? "text-red-400" : "text-green-400")}>KES {remainingBalance.toLocaleString()}</p></div><Badge className={cn("text-[10px] font-bold h-6 border-none px-3", remainingBalance <= 0 ? "bg-green-50" : "bg-red-600")}>{remainingBalance <= 0 ? 'Settled' : 'Credit'}</Badge></div>
-                        <Button onClick={() => handleProcessPOSAction('Receipt')} className="w-full h-16 text-base font-bold shadow-xl rounded-2xl active:scale-95 transition-all" disabled={isProcessing || cart.length === 0}>Finalize Transaction</Button>
-                        <div className="grid grid-cols-2 gap-3"><Button variant="outline" onClick={() => handleProcessPOSAction('Invoice')} disabled={isProcessing || cart.length === 0} className="h-11 font-semibold text-xs border-2 rounded-xl active:scale-95">Invoice</Button><Button variant="outline" onClick={() => handleProcessPOSAction('Quotation')} disabled={isProcessing || cart.length === 0} className="h-11 font-semibold text-xs border-2 rounded-xl active:scale-95">Quotation</Button></div>
+                        <div className="space-y-2 max-h-[150px] overflow-y-auto no-scrollbar">{payments.map((p, idx) => (<div key={idx} className="flex justify-between items-center p-3.5 bg-card rounded-xl border border-black/5 shadow-sm group hover:ring-2 hover:ring-primary/5 transition-all"><div className="flex flex-col"><span className="text-xs font-bold">{p.method}</span>{p.reference && <span className="text-[10px] opacity-40 font-mono uppercase truncate max-w-[120px]">{p.reference}</span>}</div><div className="flex items-center gap-3"><span className="text-sm font-bold text-primary">KES {p.amount.toLocaleString()}</span><button onClick={() => setPayments(payments.filter((_, i) => i !== idx))}><Trash2 className="h-4 w-4 text-destructive/30 hover:text-destructive transition-colors" /></button></div></div>))}</div>
                     </div>
                 </CardContent>
+                <CardFooter className="p-5 sm:p-8 border-t border-black/5 space-y-3 flex-col bg-muted/5">
+                    <div className="flex justify-between items-center p-4 bg-black text-white rounded-2xl shadow-lg w-full"><div><p className="text-[9px] font-bold uppercase opacity-40 mb-1 tracking-wide">Balance Due</p><p className={cn("text-xl font-bold tabular-nums", remainingBalance > 0 ? "text-red-400" : "text-green-400")}>KES {remainingBalance.toLocaleString()}</p></div><Badge className={cn("text-[10px] font-bold h-6 border-none px-3", remainingBalance <= 0 ? "bg-green-50 text-green-700" : "bg-red-600 text-white")}>{remainingBalance <= 0 ? 'Settled' : 'Credit'}</Badge></div>
+                    <Button onClick={() => handleProcessPOSAction('Receipt')} className="w-full h-16 text-base font-bold shadow-xl rounded-2xl active:scale-95 transition-all" disabled={isProcessing || cart.length === 0}>Finalize Transaction</Button>
+                    <div className="grid grid-cols-2 gap-3 w-full"><Button variant="outline" onClick={() => handleProcessPOSAction('Invoice')} disabled={isProcessing || cart.length === 0} className="h-11 font-semibold text-xs border-2 rounded-xl active:scale-95">Invoice</Button><Button variant="outline" onClick={() => handleProcessPOSAction('Quotation')} disabled={isProcessing || cart.length === 0} className="h-11 font-semibold text-xs border-2 rounded-xl active:scale-95">Quotation</Button></div>
+                </CardFooter>
             </Card>
+        </div>
+
+        {/* Full-width Activity Feed */}
+        <div className="lg:col-span-10 mt-4 sm:mt-8">
+            <RecentSales onViewReceipt={() => {}} />
         </div>
       </div>
 
