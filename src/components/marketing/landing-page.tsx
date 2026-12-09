@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { 
     ArrowRight, 
     Zap, 
-    MousePointer2, 
     Layers, 
     Rocket, 
     Layout, 
@@ -16,7 +15,6 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { cn } from '@/lib/utils';
 import placeholderImages from '@/app/lib/placeholder-images.json';
 
 export function LandingPage() {
@@ -41,12 +39,12 @@ export function LandingPage() {
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.8 }}
             >
-                <p className="text-[#3f48cc] text-[11px] font-black tracking-[0.2em] uppercase">A software & saas development studio</p>
+                <p className="text-[#3f48cc] text-[11px] font-black tracking-[0.2em] uppercase">A fintech & technology ecosystem</p>
                 <h1 className="text-5xl sm:text-7xl font-bold tracking-tight leading-[1.05] text-black">
                     Software for the way you work
                 </h1>
                 <p className="text-lg text-gray-600 font-medium leading-relaxed max-w-lg">
-                    We design, build and scale custom software and SaaS products that turn ideas into lasting, everyday value.
+                    We supply next-generation POS hardware and custom fintech solutions that turn ideas into lasting, everyday value for 256,000+ businesses.
                 </p>
                 <div className="flex gap-4 pt-2">
                     <Button className="h-14 px-8 rounded-full bg-[#3f48cc] text-white hover:bg-[#353da6] font-bold text-sm gap-2 group">
@@ -57,9 +55,9 @@ export function LandingPage() {
                     </Button>
                 </div>
                 <div className="flex flex-wrap gap-8 pt-8 opacity-40">
-                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><Zap className="h-4 w-4" /> Product strategy</div>
-                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><Layers className="h-4 w-4" /> Design & build</div>
-                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><Rocket className="h-4 w-4" /> Launch & scale</div>
+                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><Zap className="h-4 w-4" /> Hardware supply</div>
+                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><Layers className="h-4 w-4" /> Fintech Logic</div>
+                    <div className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest"><Rocket className="h-4 w-4" /> Global Payments</div>
                 </div>
             </motion.div>
 
@@ -69,35 +67,23 @@ export function LandingPage() {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 1 }}
             >
-                {/* Layered UI Simulation */}
-                <div className="relative aspect-[4/3] w-full">
-                    {/* Main UI Card */}
-                    <div className="absolute top-0 right-0 w-[90%] bg-white rounded-3xl shadow-[0_40px_100px_rgba(0,0,0,0.12)] p-1 overflow-hidden ring-1 ring-black/5">
-                        <img 
-                          src={placeholderImages.branding.hero_ui_main.url} 
-                          alt="Interface mockup" 
-                          className="w-full h-full object-cover rounded-[20px]"
-                          data-ai-hint="software dashboard"
-                        />
-                    </div>
-                    {/* Floating Component 1 */}
-                    <div className="absolute top-1/4 -left-10 w-[240px] bg-white rounded-2xl shadow-2xl p-4 ring-1 ring-black/5 animate-bounce-slow">
-                        <div className="flex items-center gap-3 mb-4">
-                            <div className="w-8 h-8 rounded-lg bg-[#3f48cc]/10 flex items-center justify-center text-[#3f48cc]"><Calendar className="h-4 w-4" /></div>
-                            <span className="font-bold text-sm">Scheduling</span>
+                <div className="relative aspect-[4/3] w-full bg-white rounded-[3rem] shadow-[0_60px_120px_rgba(0,0,0,0.2)] overflow-hidden ring-1 ring-black/5">
+                    <img 
+                      src={placeholderImages.branding.hero_ui_main.url} 
+                      alt="Business Hub Fintech Hero" 
+                      className="w-full h-full object-cover transition-transform duration-1000 hover:scale-105"
+                      data-ai-hint="mobile pos terminal payment"
+                    />
+                </div>
+                <div className="absolute -bottom-6 -right-6 bg-white p-6 rounded-3xl shadow-2xl border border-black/5 z-20 animate-bounce-slow">
+                    <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 bg-green-500 rounded-xl flex items-center justify-center text-white">
+                            <Zap className="h-5 w-5 fill-white" />
                         </div>
-                        <div className="space-y-2">
-                            <div className="h-2 w-full bg-gray-100 rounded-full" />
-                            <div className="h-2 w-2/3 bg-gray-100 rounded-full" />
+                        <div>
+                            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Network Status</p>
+                            <p className="text-sm font-black text-foreground">256K NODES ACTIVE</p>
                         </div>
-                    </div>
-                    {/* Floating Component 2 */}
-                    <div className="absolute bottom-1/4 -right-4 w-[280px] bg-white/80 backdrop-blur-xl rounded-2xl shadow-2xl p-4 ring-1 ring-black/5 border border-white/50">
-                        <div className="flex items-center justify-between mb-4">
-                            <span className="text-[10px] font-black uppercase text-gray-400">Availability</span>
-                            <div className="h-4 w-8 bg-[#3f48cc] rounded-full relative"><div className="absolute right-0.5 top-0.5 h-3 w-3 bg-white rounded-full" /></div>
-                        </div>
-                        <div className="h-8 w-full bg-indigo-50 rounded-lg" />
                     </div>
                 </div>
             </motion.div>
@@ -156,7 +142,7 @@ export function LandingPage() {
             <div className="space-y-4">
                 <h2 className="text-4xl font-bold text-black">What we do</h2>
                 <p className="text-gray-500 font-medium leading-relaxed">
-                    End-to-end product development for ambitious teams, from first idea to scalable SaaS.
+                    End-to-end product development and hardware deployment for ambitious organizations.
                 </p>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
