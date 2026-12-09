@@ -1,10 +1,9 @@
-'use server';
+'use client';
+
 /**
  * @fileOverview Business Intelligence Hub
  * Unified analytics for sales, costs (COGS), and staff productivity.
  */
-
-'use client';
 
 import { useState, useMemo } from 'react';
 import { PageHeader } from '@/components/layout/page-header';
@@ -100,11 +99,13 @@ export function ReportsClient() {
   const expensesQuery = useMemoFirebase(() => tenant ? query(collection(firestore, 'expenses'), where('tenantId', '==', tenant.id)) : null, [firestore, tenant?.id]);
   const paymentsQuery = useMemoFirebase(() => tenant ? query(collection(firestore, 'payments'), where('tenantId', '==', tenant.id)) : null, [firestore, tenant?.id]);
   const docsQuery = useMemoFirebase(() => tenant ? query(collection(firestore, 'documents'), where('tenantId', '==', tenant.id)) : null, [firestore, tenant?.id]);
+  const allUsersQuery = useMemoFirebase(() => tenant ? query(collection(firestore, 'users'), where('tenantIds', 'array-contains', tenant.id)) : null, [firestore, tenant?.id]);
 
   const { data: rawSales, isLoading: salesLoading } = useCollection(salesQuery);
   const { data: rawExpenses, isLoading: expensesLoading } = useCollection(expensesQuery);
   const { data: rawPayments, isLoading: paymentsLoading } = useCollection(paymentsQuery);
   const { data: rawDocs, isLoading: docsLoading } = useCollection(docsQuery);
+  const { data: allUsers, isLoading: usersLoading } = useCollection(allUsersQuery);
 
   // 2. FINANCIAL ENGINE (Inc. COGS)
   const pnlData = useMemo<PnlData>(() => {
@@ -122,16 +123,15 @@ export function ReportsClient() {
     const filteredPayments = rawPayments.filter(p => { try { return isWithinInterval(parseISO(p.date), interval); } catch { return false; } });
     const filteredDocs = rawDocs.filter(d => { try { return isWithinInterval(parseISO(d.generatedDate), interval); } catch { return false; } });
 
-    let totalSales = 0;
-    let totalVat = 0;
+    let totalSalesValue = 0;
+    let totalVatValue = 0;
     filteredSales.forEach(s => {
-        totalSales += (Number(s.total) || 0);
-        totalVat += (Number(s.vatAmount) || 0);
+        totalSalesValue += (Number(s.total) || 0);
+        totalVatValue += (Number(s.vatAmount) || 0);
     });
 
     const totalCollected = filteredPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
     
-    // Calculate COGS from actual sale items
     const cogsBreakdown = filteredSales.reduce((acc, sale) => {
         sale.items?.forEach((item: any) => {
             const qty = Number(item.quantity) || 1;
@@ -151,11 +151,11 @@ export function ReportsClient() {
         return acc;
     }, {} as any);
 
-    const grossProfit = totalSales - cogsBreakdown.totalCogs - totalVat;
+    const grossProfit = totalSalesValue - cogsBreakdown.totalCogs - totalVatValue;
     const netIncome = grossProfit - totalExp;
 
     return {
-      operatingIncome: { totalSales, totalVat, totalCollected },
+      operatingIncome: { totalSales: totalSalesValue, totalVat: totalVatValue, totalCollected },
       costOfGoodsSold: cogsBreakdown,
       operatingExpenses: { totalExpenses: totalExp, expenseByCategory: expByCat },
       grossProfit,
@@ -171,16 +171,22 @@ export function ReportsClient() {
   const staffSummaryData = useMemo(() => {
     const staffMap: Record<string, any> = {};
     
-    pnlData.sales.forEach(sale => {
-        const uid = sale.createdBy?.uid || 'system';
-        if (!staffMap[uid]) {
-            staffMap[uid] = { 
-                uid, name: sale.createdBy?.name || 'Unknown Operator',
+    if (allUsers) {
+        allUsers.forEach(u => {
+            staffMap[u.id] = { 
+                uid: u.id, name: u.name || 'Operator',
                 receiptsCount: 0, receiptsValue: 0,
                 invoicesCount: 0, invoicesValue: 0,
                 quotesCount: 0, quotesValue: 0,
                 totalValue: 0
             };
+        });
+    }
+
+    pnlData.sales.forEach(sale => {
+        const uid = sale.createdBy?.uid || 'system';
+        if (!staffMap[uid]) {
+            staffMap[uid] = { uid, name: sale.createdBy?.name || 'Operator', receiptsCount: 0, receiptsValue: 0, invoicesCount: 0, invoicesValue: 0, quotesCount: 0, quotesValue: 0, totalValue: 0 };
         }
         const isReceipt = Number(sale.balance) <= 0;
         if (isReceipt) { 
@@ -196,16 +202,16 @@ export function ReportsClient() {
     pnlData.documents.filter(d => d.type === 'Quotation').forEach(doc => {
         const uid = doc.createdBy?.uid || 'system';
         if (!staffMap[uid]) {
-            staffMap[uid] = { uid, name: doc.createdBy?.name || 'Unknown Operator', receiptsCount: 0, receiptsValue: 0, invoicesCount: 0, invoicesValue: 0, quotesCount: 0, quotesValue: 0, totalValue: 0 };
+            staffMap[uid] = { uid, name: doc.createdBy?.name || 'Operator', receiptsCount: 0, receiptsValue: 0, invoicesCount: 0, invoicesValue: 0, quotesCount: 0, quotesValue: 0, totalValue: 0 };
         }
         staffMap[uid].quotesCount += 1;
         staffMap[uid].quotesValue += Number(doc.data?.total || 0);
     });
 
     return Object.values(staffMap).sort((a: any, b: any) => b.totalValue - a.totalValue);
-  }, [pnlData.sales, pnlData.documents]);
+  }, [pnlData.sales, pnlData.documents, allUsers]);
 
-  // 4. TABLE COLUMNS DEFINITIONS
+  // 4. TABLE COLUMNS
   const staffColumns = useMemo<ColumnDef<any>[]>(() => [
     { 
       accessorKey: "name", 
@@ -342,7 +348,7 @@ export function ReportsClient() {
     } finally { setIsExporting(false); }
   };
 
-  if (salesLoading || expensesLoading || paymentsLoading || docsLoading) {
+  if (salesLoading || expensesLoading || paymentsLoading || docsLoading || usersLoading) {
     return (
         <div className="flex h-[60vh] flex-col items-center justify-center space-y-4">
             <Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" />
