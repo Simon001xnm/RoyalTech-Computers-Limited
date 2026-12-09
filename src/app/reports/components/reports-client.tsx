@@ -1,3 +1,5 @@
+'use server';
+
 'use client';
 
 import { useState, useMemo } from 'react';
@@ -147,7 +149,7 @@ export function ReportsClient() {
   const { data: rawPayments, isLoading: paymentsLoading } = useCollection(paymentsQuery);
   const { data: rawDocs, isLoading: docsLoading } = useCollection(docsQuery);
 
-  const isLoading = salesLoading || expensesLoading || (paymentsLoading === undefined) || (docsLoading === undefined);
+  const isLoading = salesLoading || expensesLoading || paymentsLoading || docsLoading;
 
   const pnlData = useMemo<PnlData>(() => {
     if (!rawSales || !rawExpenses || !rawPayments || !rawDocs || !date?.from || !date?.to) {
