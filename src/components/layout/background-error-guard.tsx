@@ -20,7 +20,10 @@ export function BackgroundErrorGuard({ children }: { children: React.ReactNode }
       'firebaseerror',
       'unavailable',
       'stream closed',
-      'auth/network-request-failed'
+      'auth/network-request-failed',
+      'could not reach cloud firestore backend',
+      'backend didn\'t respond',
+      'firestore backend'
     ];
 
     const shouldSuppress = (error: any) => {
