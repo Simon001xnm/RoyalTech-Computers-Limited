@@ -84,12 +84,12 @@ import { MarketingWrapper } from '@/components/marketing/marketing-wrapper';
 export default function RootPage() {
   return (
     <Suspense fallback={
-        <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white">
+        <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a]">
             <div className="relative h-20 w-20 sm:h-24 sm:w-24">
                 <div className="absolute inset-0 border-4 border-white/10 rounded-full" />
                 <div className="absolute inset-0 border-4 border-t-white rounded-full animate-spin shadow-[0_0_15px_rgba(255,255,255,0.5)]" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                    <Zap className="h-6 w-6 sm:h-8 sm:w-8 text-white fill-white animate-pulse drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
+                    <Zap className="h-6 w-6 sm:h-8 sm:w-8 text-white fill-white animate-pulse" />
                 </div>
             </div>
         </div>
@@ -111,14 +111,15 @@ function RootPageContent() {
       );
   }
 
+  // Auth check is handled by AuthGuard. This fallback is for micro-latency transitions.
   if (isUserLoading) {
     return (
-        <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white space-y-8 animate-in fade-in duration-1000">
+        <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] animate-in fade-in duration-500">
             <div className="relative h-20 w-20 sm:h-24 sm:w-24">
                 <div className="absolute inset-0 border-4 border-white/10 rounded-full" />
-                <div className="absolute inset-0 border-4 border-t-white rounded-full animate-spin shadow-[0_0_15px_rgba(255,255,255,0.5)]" />
+                <div className="absolute inset-0 border-4 border-t-white rounded-full animate-spin" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                    <Zap className="h-6 w-6 sm:h-8 sm:w-8 text-white fill-white animate-pulse drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
+                    <Zap className="h-6 w-6 sm:h-8 sm:w-8 text-white fill-white animate-pulse" />
                 </div>
             </div>
         </div>

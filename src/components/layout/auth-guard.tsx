@@ -28,7 +28,6 @@ const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/l
 
 /**
  * SystemClock: Real-time date and time display for the navbar.
- * Shows Day, Date, Year and HH:MM:SS.
  */
 function SystemClock() {
     const [time, setTime] = useState(new Date());
@@ -40,7 +39,7 @@ function SystemClock() {
         return () => clearInterval(timer);
     }, []);
 
-    if (!mounted) return <div className="hidden lg:block w-32 h-8 bg-muted/10 animate-pulse rounded-lg mx-4" />;
+    if (!mounted) return <div className="hidden lg:block w-32 h-8 bg-muted/10 rounded-lg mx-4" />;
 
     return (
         <div className="hidden md:flex flex-col items-end px-3 sm:px-4 border-l border-white/5 h-10 justify-center">
@@ -101,7 +100,6 @@ function ScannerStatus() {
 
 /**
  * useSystemIntelligence: Background hook to check for Low Stock and Aging Debt.
- * Strict Limit: Exactly 1 notification per account (for debt) or product (for stock).
  */
 function useSystemIntelligence(tenantId?: string | null) {
   const firestore = useFirestore();
@@ -126,12 +124,10 @@ function useSystemIntelligence(tenantId?: string | null) {
         const timestamp = new Date().toISOString();
         const monthStart = startOfMonth(new Date());
 
-        // 1. Check Low Stock (Max 1 per Item)
         for (const asset of assets) {
             const threshold = asset.minStock || 5;
             if (asset.currentStock < threshold && asset.status === 'Available') {
                 const notifRef = collection(firestore, 'notifications');
-                // Check if ANY notification exists for this item already
                 const q = query(
                     notifRef, 
                     where('tenantId', '==', tenantId), 
@@ -144,7 +140,7 @@ function useSystemIntelligence(tenantId?: string | null) {
                     await addDoc(notifRef, {
                         tenantId,
                         subject: `URGENT: Low Stock Alert`,
-                        message: `The item "${asset.model}" has fallen below the threshold. Current quantity: ${asset.currentStock}. Please restock.`,
+                        message: `The item "${asset.model}" has fallen below threshold (${asset.currentStock}).`,
                         priority: 'alert',
                         read: false,
                         createdAt: timestamp,
@@ -155,16 +151,13 @@ function useSystemIntelligence(tenantId?: string | null) {
             }
         }
 
-        // 2. Check Aging Debt (Max 1 per Customer Account)
         const customersWithDebtAlerts = new Set<string>();
         for (const sale of unpaidSales) {
             const saleDate = parseISO(sale.date);
             if (isBefore(saleDate, monthStart)) {
-                // If we've already decided to alert for this customer in this pass, skip
                 if (customersWithDebtAlerts.has(sale.customerId)) continue;
 
                 const notifRef = collection(firestore, 'notifications');
-                // Check if ANY notification exists for this CUSTOMER's debt already
                 const q = query(
                     notifRef, 
                     where('tenantId', '==', tenantId), 
@@ -178,7 +171,7 @@ function useSystemIntelligence(tenantId?: string | null) {
                     await addDoc(notifRef, {
                         tenantId,
                         subject: `Account Audit: Aging Debt`,
-                        message: `Account "${sale.customerName}" has an outstanding balance of KES ${sale.balance.toLocaleString()} carried over from a previous month. Click to view account.`,
+                        message: `Account "${sale.customerName}" has a pending balance carried over from last month.`,
                         priority: 'important',
                         read: false,
                         createdAt: timestamp,
@@ -200,12 +193,12 @@ function useSystemIntelligence(tenantId?: string | null) {
 
 function BrandedLoader() {
     return (
-        <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white space-y-8 animate-in fade-in duration-1000">
+        <div className="fixed inset-0 flex flex-col items-center justify-center bg-[#0a0a0a] z-[9999] animate-in fade-in duration-300">
             <div className="relative h-20 w-20 sm:h-24 sm:w-24">
-                <div className="absolute inset-0 border-4 border-white/10 rounded-full" />
-                <div className="absolute inset-0 border-4 border-t-white rounded-full animate-spin shadow-[0_0_15px_rgba(255,255,255,0.5)]" />
+                <div className="absolute inset-0 border-4 border-white/5 rounded-full" />
+                <div className="absolute inset-0 border-4 border-t-white rounded-full animate-spin shadow-[0_0_20px_rgba(255,255,255,0.2)]" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                    <Zap className="h-6 w-6 sm:h-8 sm:w-8 text-white fill-white animate-pulse drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
+                    <Zap className="h-6 w-6 sm:h-8 sm:w-8 text-white fill-white animate-pulse" />
                 </div>
             </div>
         </div>
@@ -221,7 +214,6 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
     const isSuperAdmin = userProfile?.role === 'super_admin';
     const isUnpaid = !isSuperAdmin && company?.isPaid !== true;
 
-    // Initialize System Intelligence
     useSystemIntelligence(userProfile?.tenantId);
 
     const handleLogout = useCallback(() => {
@@ -233,15 +225,8 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
 
     const handleGlobalInteraction = (e: React.MouseEvent) => {
         if (!isUnpaid) return;
-        
         const target = e.target as HTMLElement;
-        const isLogoutAction = target.closest('[data-logout-btn]');
-        const isProfileTrigger = target.closest('[data-profile-trigger]');
-
-        if (isLogoutAction || isProfileTrigger) {
-            return;
-        }
-
+        if (target.closest('[data-logout-btn]') || target.closest('[data-profile-trigger]')) return;
         e.preventDefault();
         e.stopPropagation();
         setShowLock(true);
@@ -249,7 +234,7 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
 
   return (
     <div 
-        className="min-h-screen relative flex flex-col" 
+        className="min-h-screen relative flex flex-col transition-opacity duration-500" 
         onClickCapture={handleGlobalInteraction}
         onContextMenuCapture={handleGlobalInteraction}
     >
@@ -266,7 +251,7 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
                         </div>
                     </div>
                 </SidebarHeader>
-                <SidebarContent className="px-4 group-data-[collapsible=icon]:px-1 overflow-y-auto flex-1 min-0">
+                <SidebarContent className="px-4 group-data-[collapsible=icon]:px-1 overflow-y-auto flex-1 min-0 no-scrollbar">
                     <SidebarNav />
                 </SidebarContent>
                 <SidebarFooter className="p-6 space-y-4 group-data-[collapsible=icon]:p-2 group-data-[collapsible=icon]:pb-6 group-data-[collapsible=icon]:items-center mt-auto border-t border-white/5 bg-sidebar">
@@ -349,7 +334,7 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
             </div>
             </header>
 
-            <main className="flex-1 p-1 sm:p-4 lg:p-8 overflow-x-hidden relative">
+            <main className="flex-1 p-1 sm:p-4 lg:p-8 overflow-x-hidden relative no-scrollbar">
                 {children}
             </main>
             
