@@ -41,6 +41,26 @@
     "process_launch": {
       "url": "https://picsum.photos/seed/launch/400/300",
       "hint": "happy team"
+    },
+    "login_bg": {
+      "url": "https://picsum.photos/seed/login-background/1200/800",
+      "hint": "abstract technology"
+    },
+    "dashboard_preview": {
+      "url": "https://picsum.photos/seed/dashboard-ui/800/600",
+      "hint": "analytics dashboard"
+    },
+    "solutions_showcase": {
+      "url": "https://picsum.photos/seed/solutions-hub/800/600",
+      "hint": "business ecosystem"
+    },
+    "hero_pos": {
+      "url": "https://picsum.photos/seed/pos-system/800/600",
+      "hint": "retail terminal"
+    },
+    "support_section": {
+      "url": "https://picsum.photos/seed/help-desk/800/600",
+      "hint": "customer support"
     }
   }
 }
