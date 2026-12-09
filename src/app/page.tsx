@@ -39,7 +39,8 @@ import {
     startOfWeek,
     startOfYear,
     endOfDay,
-    startOfDay
+    startOfDay,
+    endOfYear
 } from 'date-fns';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
@@ -215,7 +216,12 @@ function DashboardPage() {
   const performanceStats = useMemo(() => {
     if (!sales || !expenses) return [];
     const now = new Date();
-    const periods = [{ label: 'Today', start: startOfDay(now), end: endOfDay(now) }, { label: 'Week', start: startOfWeek(now), end: endOfDay(now) }, { label: 'Month', start: startOfMonth(now), end: endOfDay(now) }, { label: 'Year', start: startOfYear(now), end: endOfYear(now) }];
+    const periods = [
+        { label: 'Today', start: startOfDay(now), end: endOfDay(now) }, 
+        { label: 'Week', start: startOfWeek(now), end: endOfDay(now) }, 
+        { label: 'Month', start: startOfMonth(now), end: endOfDay(now) }, 
+        { label: 'Year', start: startOfYear(now), end: endOfYear(now) }
+    ];
     return periods.map(p => { const pSales = sales.filter(s => { try { return isWithinInterval(parseISO(s.date), p); } catch { return false; } }); return { name: p.label, Revenue: pSales.reduce((acc, s) => acc + (Number(s.total) || 0), 0) }; });
   }, [sales, expenses]);
 
@@ -473,6 +479,12 @@ function DashboardPage() {
                 </CardContent>
             </Card>
           </div>
+      </div>
+
+      <div className="fixed left-[-9999px] top-0 pointer-events-none">
+        <div id="dashboard-pdf-target" className="bg-white">
+            {renderPdfPreview()}
+        </div>
       </div>
 
       <Dialog open={!!configuringProduct} onOpenChange={(o) => !o && setConfiguringProduct(null)}>
