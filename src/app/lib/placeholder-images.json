@@ -19,20 +19,20 @@
   ],
   "branding": {
     "hero_ui_main": {
-      "url": "https://picsum.photos/seed/pos-fintech/1200/900",
-      "hint": "mobile pos terminal payment"
+      "url": "/2a5758d6-4edb-4047-87bb-e6b94dbbbab0-cover.png",
+      "hint": "business dashboard"
     },
     "work_raylo": {
-      "url": "https://picsum.photos/seed/raylo/600/400",
-      "hint": "dashboard mockup"
+      "url": "/2a00306d4e48920072e6a262148f8e12.jpg",
+      "hint": "hardware showcase"
     },
     "work_ledgerly": {
-      "url": "https://picsum.photos/seed/ledgerly/600/400",
-      "hint": "financial app"
+      "url": "/cdbf0c3497551b26e9101fdc88932b72.jpg",
+      "hint": "financial interface"
     },
     "process_define": {
-      "url": "https://picsum.photos/seed/define/400/300",
-      "hint": "creative meeting"
+      "url": "/e8f03e7cdb812811fcbf50244e6478d3.jpg",
+      "hint": "strategy session"
     },
     "process_build": {
       "url": "https://picsum.photos/seed/build/400/300",
@@ -43,19 +43,19 @@
       "hint": "happy team"
     },
     "login_bg": {
-      "url": "https://picsum.photos/seed/login-background/1200/800",
+      "url": "/f684c920f1ca4c4e6415870ace1cd5f5.jpg",
       "hint": "abstract technology"
     },
     "dashboard_preview": {
-      "url": "https://picsum.photos/seed/dashboard-ui/800/600",
+      "url": "/2a5758d6-4edb-4047-87bb-e6b94dbbbab0-cover.png",
       "hint": "analytics dashboard"
     },
     "solutions_showcase": {
-      "url": "https://picsum.photos/seed/solutions-hub/800/600",
+      "url": "/f684c920f1ca4c4e6415870ace1cd5f5.jpg",
       "hint": "business ecosystem"
     },
     "hero_pos": {
-      "url": "https://picsum.photos/seed/pos-system/800/600",
+      "url": "/2a5758d6-4edb-4047-87bb-e6b94dbbbab0-cover.png",
       "hint": "retail terminal"
     },
     "support_section": {
