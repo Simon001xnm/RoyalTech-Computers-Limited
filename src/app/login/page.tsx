@@ -99,18 +99,15 @@ export default function LoginPage() {
                     <Zap className="h-8 w-8 text-primary fill-primary animate-pulse" />
                 </div>
             </div>
-            <div className="text-center px-6">
-                <h2 className="text-2xl font-black uppercase tracking-tighter text-white">Business Hub</h2>
-            </div>
         </div>
     );
   }
 
   return (
     <div className="min-h-screen w-full flex items-center justify-center bg-[#f0f2f5] p-4 font-sans">
-      <div className="w-full max-w-[320px] min-h-[400px] sm:max-w-[650px] sm:min-h-[450px] md:max-w-[800px] md:min-h-[500px] lg:max-w-[900px] lg:min-h-[550px] flex flex-col sm:flex-row rounded-[40px] border-none shadow-[0_30px_100px_rgba(0,0,0,0.15)] overflow-hidden animate-in fade-in zoom-in-95 duration-700 bg-white relative transition-all">
+      <div className="w-full max-w-[340px] sm:max-w-[650px] md:max-w-[750px] flex flex-col sm:flex-row rounded-[40px] border-none shadow-[0_30px_100px_rgba(0,0,0,0.15)] overflow-hidden animate-in fade-in zoom-in-95 duration-700 bg-white relative transition-all">
         
-        <div className="w-full sm:w-[50%] bg-black p-10 text-white flex flex-col justify-between relative overflow-hidden shrink-0">
+        <div className="w-full sm:w-[45%] bg-black p-8 text-white flex flex-col justify-between relative overflow-hidden shrink-0">
              
             <div className="absolute inset-0 z-0">
                 <img 
@@ -131,24 +128,23 @@ export default function LoginPage() {
                         Business Hub
                     </h2>
                 </div>
-                <p className="text-[10px] font-bold opacity-60 uppercase tracking-[0.2em]">Shop Workspace</p>
             </div>
 
-            <div className="relative z-10 my-8">
+            <div className="relative z-10 my-6">
                 <div key={currentQuoteIndex} className="animate-in fade-in slide-in-from-bottom-4 duration-1000">
-                    <Quote className="h-10 w-10 text-white/10 mb-6" />
-                    <h3 className="text-xl md:text-2xl font-black leading-tight tracking-tight mb-4">
+                    <Quote className="h-8 w-8 text-white/10 mb-4" />
+                    <h3 className="text-lg md:text-xl font-black leading-tight tracking-tight mb-4">
                         "{quotes[currentQuoteIndex].text}"
                     </h3>
                     <div className="flex items-center gap-3">
-                        <div className="w-8 h-[2px] bg-[#eab308]" />
-                        <p className="text-xs font-black uppercase tracking-widest text-[#eab308]">
+                        <div className="w-6 h-[2px] bg-[#eab308]" />
+                        <p className="text-[10px] font-black uppercase tracking-widest text-[#eab308]">
                             {quotes[currentQuoteIndex].author}
                         </p>
                     </div>
                 </div>
                 
-                <div className="flex gap-1.5 mt-10">
+                <div className="flex gap-1.5 mt-8">
                     {quotes.map((_, i) => (
                         <div 
                             key={i} 
@@ -165,22 +161,13 @@ export default function LoginPage() {
                 <p className="text-[8px] font-black uppercase tracking-[0.3em] opacity-40">
                     v3.26
                 </p>
-                <div className="bg-[#eab308]/10 px-3 py-1.5 rounded-full backdrop-blur-sm border border-[#eab308]/20">
-                    <p className="text-[7px] font-bold uppercase tracking-widest text-[#eab308]">Enterprise Secured</p>
-                </div>
             </div>
         </div>
 
         <div className="flex-1 bg-white relative flex flex-col items-center justify-center p-8 md:p-12 z-10">
-            <div className="absolute top-8 right-10 flex gap-2">
-                <div className="w-2 h-2 rounded-full bg-yellow-100" />
-                <div className="w-2 h-2 rounded-full bg-yellow-200" />
-                <div className="w-2 h-2 rounded-full bg-[#eab308]" />
-            </div>
-
             <div className="w-full max-w-[280px] space-y-8">
                 <div className="text-center space-y-2">
-                    <h1 className="text-4xl font-black tracking-tighter text-[#1a1a1a]">Login</h1>
+                    <h1 className="text-3xl font-black tracking-tighter text-[#1a1a1a]">Login</h1>
                     <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Welcome Back</p>
                 </div>
 
@@ -251,37 +238,6 @@ export default function LoginPage() {
                         </div>
                     </div>
                 </div>
-                
-                <div className="pt-4 text-center">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase">
-                        Secured Shop Node
-                    </p>
-                </div>
-            </div>
-
-            <div className="absolute bottom-8 text-center w-full">
-                <TooltipProvider>
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Link 
-                                href="/super-admin" 
-                                className="inline-flex items-center gap-1 text-[8px] font-black uppercase tracking-[0.4em] text-muted-foreground/20 hover:text-[#eab308] transition-colors"
-                            >
-                                <ShieldCheck className="h-2 w-2" />
-                                System Portal
-                            </Link>
-                        </TooltipTrigger>
-                        <TooltipContent side="top" className="bg-black text-white text-[10px] font-bold uppercase p-3 border-none rounded-xl shadow-2xl">
-                           <div className="flex items-start gap-2">
-                                <Info className="h-3 w-3 mt-0.5 text-[#eab308]" />
-                                <p className="leading-relaxed">
-                                    Master Login: use admin@businesshub.co.ke.<br/>
-                                    First time? Please <Link href="/signup" className="underline">Sign Up</Link> first to set your password.
-                                </p>
-                           </div>
-                        </TooltipContent>
-                    </Tooltip>
-                </TooltipProvider>
             </div>
         </div>
       </div>
