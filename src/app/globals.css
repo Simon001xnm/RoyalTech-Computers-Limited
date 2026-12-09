@@ -95,6 +95,15 @@ body {
       radial-gradient(at 100% 100%, hsla(234, 89%, 64%, 0.05) 0px, transparent 50%),
       radial-gradient(at 0% 100%, hsla(142, 71%, 45%, 0.03) 0px, transparent 50%);
   }
+
+  @keyframes marquee {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+
+  .animate-marquee {
+    animation: marquee 30s linear infinite;
+  }
 }
 
 @media print {
