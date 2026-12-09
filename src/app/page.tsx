@@ -26,7 +26,8 @@ import {
     Package,
     Printer,
     Truck,
-    User as UserIcon
+    User as UserIcon,
+    Zap
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -83,8 +84,13 @@ export default function RootPage() {
   return (
     <Suspense fallback={
         <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white">
-            <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
-            <p className="text-[10px] font-black uppercase tracking-widest mt-4 animate-pulse">Initializing Hub...</p>
+            <div className="relative h-20 w-20 sm:h-24 sm:w-24">
+                <div className="absolute inset-0 border-4 border-white/10 rounded-full" />
+                <div className="absolute inset-0 border-4 border-t-white rounded-full animate-spin shadow-[0_0_15px_rgba(255,255,255,0.5)]" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                    <Zap className="h-6 w-6 sm:h-8 sm:w-8 text-white fill-white animate-pulse drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
+                </div>
+            </div>
         </div>
     }>
       <RootPageContent />
@@ -107,8 +113,13 @@ function RootPageContent() {
   if (isUserLoading) {
     return (
         <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white">
-            <Loader2 className="h-10 w-10 animate-spin text-primary opacity-20" />
-            <p className="text-[10px] font-black uppercase tracking-widest mt-4 animate-pulse">Establishing Connection...</p>
+            <div className="relative h-20 w-20 sm:h-24 sm:w-24">
+                <div className="absolute inset-0 border-4 border-white/10 rounded-full" />
+                <div className="absolute inset-0 border-4 border-t-white rounded-full animate-spin shadow-[0_0_15px_rgba(255,255,255,0.5)]" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                    <Zap className="h-6 w-6 sm:h-8 sm:w-8 text-white fill-white animate-pulse drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
+                </div>
+            </div>
         </div>
     );
   }
@@ -277,7 +288,15 @@ function DashboardPage() {
   const formatKes = (val: number) => new Intl.NumberFormat('en-KE', { style: 'currency', currency: 'KES', maximumFractionDigits: 0 }).format(val);
 
   if (salesLoading || stockLoading || expLoading || docsLoading || isProfileLoading) return null;
-  if (!stats) return (<div className="flex h-[60vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" /></div>);
+  if (!stats) return (<div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white">
+            <div className="relative h-20 w-20 sm:h-24 sm:w-24">
+                <div className="absolute inset-0 border-4 border-white/10 rounded-full" />
+                <div className="absolute inset-0 border-4 border-t-white rounded-full animate-spin shadow-[0_0_15px_rgba(255,255,255,0.5)]" />
+                <div className="absolute inset-0 flex items-center justify-center">
+                    <Zap className="h-6 w-6 sm:h-8 sm:w-8 text-white fill-white animate-pulse drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
+                </div>
+            </div>
+        </div>);
 
   return (
     <div className="space-y-4 sm:space-y-6 px-1 sm:px-0 max-w-[1600px] mx-auto overflow-x-hidden">

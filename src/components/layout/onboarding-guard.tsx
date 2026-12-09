@@ -116,20 +116,14 @@ export function OnboardingGuard({ children }: { children: React.ReactNode }) {
 
   if (isUserLoading || isProfileLoading || isSelfHealing) {
     if (isPublic) return <>{children}</>;
-    const isMaster = userProfile?.role === 'super_admin';
     return (
         <div className="flex h-screen w-full flex-col items-center justify-center bg-[#0a0a0a] text-white space-y-8 animate-in fade-in duration-500">
-            <div className="relative h-20 w-20">
-                <div className="absolute inset-0 border-4 border-primary/20 rounded-full" />
-                <div className="absolute inset-0 border-4 border-t-primary rounded-full animate-spin" />
+            <div className="relative h-20 w-20 sm:h-24 sm:w-24">
+                <div className="absolute inset-0 border-4 border-white/10 rounded-full" />
+                <div className="absolute inset-0 border-4 border-t-white rounded-full animate-spin shadow-[0_0_15px_rgba(255,255,255,0.5)]" />
                 <div className="absolute inset-0 flex items-center justify-center">
-                    <Zap className="h-6 w-6 text-primary fill-primary animate-pulse" />
+                    <Zap className="h-6 w-6 sm:h-8 sm:w-8 text-white fill-white animate-pulse drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
                 </div>
-            </div>
-            <div className="text-center px-6">
-                <h2 className="text-xl font-black uppercase tracking-tighter text-white">
-                    {isMaster ? "Business Hub" : (tenant?.name || "Business Hub")}
-                </h2>
             </div>
         </div>
     );
@@ -258,9 +252,8 @@ export function OnboardingGuard({ children }: { children: React.ReactNode }) {
                         <div className="pt-6">
                             <Button type="submit" className="w-full h-16 text-xl font-black uppercase tracking-widest shadow-2xl transition-all" disabled={isSaving || !agreedToTerms}>
                                 {isSaving ? (
-                                    <div className="flex items-center gap-3">
-                                        <Loader2 className="h-6 w-6 animate-spin" />
-                                        Synchronizing...
+                                    <div className="flex items-center justify-center">
+                                        <Loader2 className="h-6 w-6 animate-spin text-white drop-shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
                                     </div>
                                 ) : 'Initialize Installation'}
                             </Button>
