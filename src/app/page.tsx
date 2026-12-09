@@ -77,7 +77,7 @@ import {
     Area,
     LabelList
 } from 'recharts';
-import { LandingPage } from '@/components/marketing/landing-page';
+import { SolutionsClient } from './solutions/components/solutions-client';
 import { MarketingWrapper } from '@/components/marketing/marketing-wrapper';
 
 export default function RootPage() {
@@ -105,7 +105,7 @@ function RootPageContent() {
   if (!isUserLoading && !user) {
       return (
         <MarketingWrapper>
-          <LandingPage />
+          <SolutionsClient />
         </MarketingWrapper>
       );
   }
@@ -215,7 +215,7 @@ function DashboardPage() {
   const performanceStats = useMemo(() => {
     if (!sales || !expenses) return [];
     const now = new Date();
-    const periods = [{ label: 'Today', start: startOfDay(now), end: endOfDay(now) }, { label: 'Week', start: startOfWeek(now), end: endOfDay(now) }, { label: 'Month', start: startOfMonth(now), end: endOfDay(now) }, { label: 'Year', start: startOfYear(now), end: endOfDay(now) }];
+    const periods = [{ label: 'Today', start: startOfDay(now), end: endOfDay(now) }, { label: 'Week', start: startOfWeek(now), end: endOfDay(now) }, { label: 'Month', start: startOfMonth(now), end: endOfDay(now) }, { label: 'Year', start: startOfYear(now), end: endOfYear(now) }];
     return periods.map(p => { const pSales = sales.filter(s => { try { return isWithinInterval(parseISO(s.date), p); } catch { return false; } }); return { name: p.label, Revenue: pSales.reduce((acc, s) => acc + (Number(s.total) || 0), 0) }; });
   }, [sales, expenses]);
 
@@ -432,8 +432,8 @@ function DashboardPage() {
                             <span className="text-[8px] font-bold opacity-40 uppercase tracking-wide">Net Payable</span>
                             <span className="text-xl font-bold tracking-tighter">{formatKes(cartTotal)}</span>
                         </div>
-                        <Button onClick={handleFinishSale} className="w-full h-12 text-[10px] font-bold uppercase tracking-widest shadow-xl rounded-xl" disabled={isProcessingSale || cart.length === 0 || !selectedCustomer || !posAction}>
-                            {isProcessingSale ? <Loader2 className="h-4 w-4 animate-spin" /> : `Execute ${posAction || 'Entry'}`}
+                        <Button onClick={handleFinishSale} className="w-full h-12 text-[10px] font-bold uppercase tracking-widest shadow-xl rounded-xl" disabled={isProcessing || cart.length === 0 || !selectedCustomer || !posAction}>
+                            {isProcessing ? <Loader2 className="h-4 w-4 animate-spin" /> : `Execute ${posAction || 'Entry'}`}
                         </Button>
                     </div>
                 </CardContent>

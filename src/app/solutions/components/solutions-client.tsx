@@ -24,6 +24,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import placeholderImages from '@/app/lib/placeholder-images.json';
+import Link from 'next/link';
 
 type Category = 'business' | 'school' | 'services';
 
@@ -73,8 +74,8 @@ export function SolutionsClient() {
                             <Button className="h-14 px-10 font-bold uppercase tracking-widest text-[11px] shadow-2xl rounded-2xl bg-primary text-white hover:bg-primary/90 transition-all">
                                 Explore Our Solutions
                             </Button>
-                            <Button variant="outline" className="h-14 px-10 font-bold uppercase tracking-widest text-[11px] border-2 rounded-2xl bg-white/50 backdrop-blur-sm hover:bg-white transition-all shadow-xl">
-                                Request a Demo
+                            <Button variant="outline" asChild className="h-14 px-10 font-bold uppercase tracking-widest text-[11px] border-2 rounded-2xl bg-white/50 backdrop-blur-sm hover:bg-white transition-all shadow-xl">
+                                <Link href="/support/contact">Request a Demo</Link>
                             </Button>
                         </div>
                     </motion.div>
@@ -127,41 +128,46 @@ export function SolutionsClient() {
                         {activeCategory === 'business' && (
                             <motion.div key="business" {...animations.fadeIn} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
                                 <ProductCard 
-                                    title="Business Management System"
-                                    desc="A high-fidelity central hub for managing multi-tenant operations, inventory silos, and cross-channel sales."
+                                    title="Retail & Inventory Hub"
+                                    desc="A high-fidelity central hub for managing inventory silos, cross-channel sales, and retail logic."
                                     icon={Monitor}
-                                    tags={['Retail', 'Tech', 'Services']}
-                                    features={['Real-time Inventory', 'M-Pesa Reconciliation', 'KRA Reporting']}
+                                    tags={['Retail', 'Tech', 'SME']}
+                                    href="/solutions/retail"
                                 />
                                 <ProductCard 
-                                    title="Point of Sale Systems"
-                                    desc="Ultra-fast transaction engine with integrated hardware scanning and split-payment processing logic."
-                                    icon={Smartphone}
-                                    tags={['Hardware', 'Supermarkets']}
+                                    title="Financial Analytics & Accounting"
+                                    desc="Automated reports, expense management, and KRA-ready auditing engineered for Kenyan businesses."
+                                    icon={Calculator}
+                                    tags={['Fintech', 'Audit']}
+                                    href="/solutions/accounting"
                                 />
                                 <ProductCard 
                                     title="Hotel & Restaurant Hub"
                                     desc="Table management, kitchen display systems, and automated billing for the hospitality sector."
                                     icon={Monitor}
                                     tags={['Hospitality', 'Bars']}
+                                    href="/solutions/hospitality"
                                 />
                                 <ProductCard 
-                                    title="Human Resource Management"
-                                    desc="Staff attendance tracking, digital rosters, and automated payroll systems."
-                                    icon={ShieldCheck}
-                                    tags={['Internal Ops']}
+                                    title="CRM & Debt Management"
+                                    desc="Unified client identity system with automated debt tracking and engagement logs."
+                                    icon={Users}
+                                    tags={['CRM', 'Sales']}
+                                    href="/solutions/crm"
                                 />
                                 <ProductCard 
-                                    title="Hospital & Clinic Hub"
-                                    desc="Patient records, appointment scheduling, and pharmacy stock management."
-                                    icon={ShieldCheck}
-                                    tags={['Healthcare']}
+                                    title="Fintech & Banking Infrastructure"
+                                    desc="High-scale hardware deployment, Mastercard issuance, and agency banking logic."
+                                    icon={Smartphone}
+                                    tags={['Fintech', 'Banking']}
+                                    href="/solutions/fintech"
                                 />
                                 <ProductCard 
                                     title="E-commerce Engine"
                                     desc="Sync your shop inventory directly to a customer-facing digital storefront with M-Pesa checkout."
                                     icon={Globe}
                                     tags={['Digital Sales']}
+                                    href="/solutions/retail"
                                 />
                             </motion.div>
                         )}
@@ -192,8 +198,12 @@ export function SolutionsClient() {
                                             ))}
                                         </ul>
                                         <div className="pt-4 flex gap-4">
-                                            <Button className="h-12 px-8 font-bold uppercase text-[10px] tracking-widest shadow-2xl rounded-xl">Request Demo</Button>
-                                            <Button variant="outline" className="h-12 px-8 font-bold uppercase text-[10px] tracking-widest border-2 rounded-xl shadow-xl">View Packages</Button>
+                                            <Button asChild className="h-12 px-8 font-bold uppercase text-[10px] tracking-widest shadow-2xl rounded-xl">
+                                                <Link href="/solutions/school">Explore School Hub</Link>
+                                            </Button>
+                                            <Button variant="outline" asChild className="h-12 px-8 font-bold uppercase text-[10px] tracking-widest border-2 rounded-xl shadow-xl">
+                                                <Link href="/support/contact">Request Demo</Link>
+                                            </Button>
                                         </div>
                                     </div>
                                     <div className="w-full lg:w-[450px]">
@@ -211,31 +221,37 @@ export function SolutionsClient() {
                                     title="Software Development" 
                                     desc="Tailor-made management systems and mobile apps built specifically for your organization's logic."
                                     icon={Cpu}
+                                    href="/solutions/services"
                                 />
                                 <ServiceCard 
                                     title="Website & UI Design" 
                                     desc="Professional corporate identities and high-speed web presence optimized for SEO."
                                     icon={Globe}
+                                    href="/solutions/services"
                                 />
                                 <ServiceCard 
                                     title="IT Consultancy" 
                                     desc="Expert advice on infrastructure scaling, cybersecurity, and digital transformation strategy."
                                     icon={Settings2}
+                                    href="/solutions/services"
                                 />
                                 <ServiceCard 
                                     title="Cloud & Hosting" 
                                     desc="Reliable, secure deployment for your existing systems with 99.9% uptime guarantee."
                                     icon={Cpu}
+                                    href="/solutions/services"
                                 />
                                 <ServiceCard 
                                     title="Payment Gateways" 
                                     desc="Integrating M-Pesa, Bank, and International Card payments into your existing workflows."
                                     icon={Monitor}
+                                    href="/solutions/fintech"
                                 />
                                 <ServiceCard 
                                     title="Technical Support" 
                                     desc="24/7 priority maintenance and troubleshooting for your entire software stack."
                                     icon={MessagesSquare}
+                                    href="/solutions/services"
                                 />
                             </motion.div>
                         )}
@@ -277,7 +293,7 @@ export function SolutionsClient() {
     );
 }
 
-function ProductCard({ title, desc, icon: Icon, tags, features }: any) {
+function ProductCard({ title, desc, icon: Icon, tags, href }: any) {
     return (
         <Card className="bg-white/60 backdrop-blur-xl border-none ring-1 ring-black/5 rounded-[2rem] shadow-2xl hover:-translate-y-2 transition-all duration-500 overflow-hidden group">
             <CardContent className="p-8 space-y-6">
@@ -291,15 +307,17 @@ function ProductCard({ title, desc, icon: Icon, tags, features }: any) {
                 <div className="flex flex-wrap gap-2">
                     {tags?.map((t: string) => <Badge key={t} variant="outline" className="text-[7px] font-bold uppercase border-primary/20 h-4 px-2">{t}</Badge>)}
                 </div>
-                <Button variant="ghost" className="w-full justify-between h-10 px-4 font-bold uppercase text-[9px] tracking-widest hover:bg-primary hover:text-white rounded-xl shadow-sm">
-                    Learn More <ArrowRight className="h-3 w-3" />
+                <Button asChild variant="ghost" className="w-full justify-between h-10 px-4 font-bold uppercase text-[9px] tracking-widest hover:bg-primary hover:text-white rounded-xl shadow-sm">
+                    <Link href={href || "#"}>
+                        Learn More <ArrowRight className="h-3 w-3" />
+                    </Link>
                 </Button>
             </CardContent>
         </Card>
     );
 }
 
-function ServiceCard({ title, desc, icon: Icon }: any) {
+function ServiceCard({ title, desc, icon: Icon, href }: any) {
     return (
         <Card className="bg-white/40 backdrop-blur-lg border-none ring-1 ring-black/5 rounded-3xl p-8 hover:bg-white/70 transition-all group shadow-2xl">
             <div className="space-y-6">
@@ -310,8 +328,8 @@ function ServiceCard({ title, desc, icon: Icon }: any) {
                     <h3 className="text-base font-bold uppercase tracking-tight text-shadow-sm">{title}</h3>
                     <p className="text-[11px] text-muted-foreground font-medium leading-relaxed opacity-80">{desc}</p>
                 </div>
-                <Button variant="link" className="p-0 h-auto text-[9px] font-bold uppercase tracking-[0.2em] text-primary">
-                    Get Quotation
+                <Button asChild variant="link" className="p-0 h-auto text-[9px] font-bold uppercase tracking-[0.2em] text-primary">
+                    <Link href={href || "#"}>Get Details</Link>
                 </Button>
             </div>
         </Card>
