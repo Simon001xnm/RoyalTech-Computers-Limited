@@ -294,10 +294,17 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
                 </Link>
             </div>
 
-            <div className="flex items-center gap-2 flex-1 max-w-[300px] px-4">
-                <div className="relative w-full">
-                    <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3 w-3 text-primary opacity-40" />
-                    <Input placeholder="" value={barcodeBuffer} onChange={(e) => setBarcodeBuffer(e.target.value)} className="h-8 sm:h-9 pl-8 bg-muted/20 border-none font-black text-[8px] sm:text-[10px] rounded-xl" />
+            <div className="flex items-center gap-2 flex-1 max-w-[320px] px-2 sm:px-4">
+                <div className="relative w-full flex items-center bg-white rounded-full shadow-sm ring-1 ring-black/5 p-0.5 group focus-within:ring-primary/20 transition-all">
+                    <Input 
+                        placeholder="" 
+                        value={barcodeBuffer} 
+                        onChange={(e) => setBarcodeBuffer(e.target.value)} 
+                        className="h-8 sm:h-9 border-none bg-transparent focus-visible:ring-0 text-[10px] sm:text-xs font-bold pl-4 pr-10 shadow-none" 
+                    />
+                    <div className="absolute right-0.5 h-7 w-7 sm:h-8 sm:w-8 bg-primary rounded-full flex items-center justify-center shadow-lg group-focus-within:scale-105 transition-transform">
+                        <Search className="h-3 w-3 sm:h-4 sm:w-4 text-white" />
+                    </div>
                 </div>
                 <ScannerStatus />
             </div>
