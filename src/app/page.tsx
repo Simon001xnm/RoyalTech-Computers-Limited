@@ -195,7 +195,7 @@ function DashboardPage() {
     if (ledgerSearch.trim()) { filteredDocs = filteredDocs.filter(d => (d.relatedTo || '').toLowerCase().includes(ledgerSearch.toLowerCase())); }
     const totalRevenue = filteredSales.reduce((acc, s) => acc + (Number(s.total) || 0), 0);
     const totalCost = filteredSales.reduce((acc, s) => acc + (s.items?.reduce((c: number, i: any) => c + (Number(i.buyingPrice || 0) * (Number(i.quantity) || 1)), 0) || 0), 0);
-    const totalExpenses = filteredExp.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+    const totalExpenses = filteredExp.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
     const totalProfit = totalRevenue - (totalExpenses + totalCost);
     const totalDebt = sales.filter(s => (Number(s.balance) || 0) > 0).reduce((acc, s) => acc + (Number(s.balance) || 0), 0);
     return { totalRevenue, totalProfit, totalExpenses, totalDebt, items: [...filteredDocs].sort((a,b) => parseISO(b.generatedDate).getTime() - parseISO(a.generatedDate).getTime()) };
@@ -280,8 +280,9 @@ function DashboardPage() {
   if (!stats) return (<div className="flex h-[60vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary opacity-20" /></div>);
 
   return (
-    <div className="space-y-3 sm:space-y-6 px-1 sm:px-0 max-w-[1600px] mx-auto overflow-x-hidden">
+    <div className="space-y-4 sm:space-y-6 px-1 sm:px-0 max-w-[1600px] mx-auto overflow-x-hidden">
       <PageHeader title={`Hello, ${userProfile?.name?.split(' ')[0] || 'Partner'}`} />
+      
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2 sm:gap-6">
           <SummaryCard title="Revenue" value={formatKes(stats.totalRevenue)} icon={DollarSign} />
           <SummaryCard title="Profit" value={formatKes(stats.totalProfit)} icon={TrendingUp} />
@@ -289,30 +290,206 @@ function DashboardPage() {
           <SummaryCard title="Owed" value={formatKes(stats.totalDebt)} icon={CircleAlert} />
           <SummaryCard title="Low Stock" value={lowStockCount} icon={Package} className={cn("transition-all", lowStockCount > 0 ? "border-l-4 border-l-red-600 bg-red-50/50" : "")} description={lowStockCount > 0 ? "Items need restock" : "Inventory healthy"} />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-3 sm:gap-8">
-          <div className="space-y-3 sm:space-y-8">
-            <Card className="shadow-xl border-none ring-1 ring-black/5 bg-card overflow-hidden rounded-xl sm:rounded-[2rem]">
-                <CardHeader className="p-3 sm:p-6 border-b-0 flex flex-row items-center gap-3"><div className="bg-[#4f46e5] p-2 rounded-lg shadow-lg"><ActivityIcon className="h-4 w-4 text-white" /></div><CardTitle className="text-sm sm:text-lg font-bold">Insights Dashboard</CardTitle></CardHeader>
-                <CardContent className="p-0"><div className="h-[200px] sm:h-[300px] w-full px-2"><ResponsiveContainer width="100%" height="100%"><AreaChart data={performanceStats} margin={{ top: 20, right: 10, left: -30, bottom: 0 }}><defs><linearGradient id="colorRev" x1="0" x1="0" x2="0" y2="1"><stop offset="5%" stopColor="#4f46e5" stopOpacity={0.2}/><stop offset="95%" stopColor="#4f46e5" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.05} /><XAxis dataKey="name" fontSize={8} axisLine={false} tickLine={false} /><YAxis fontSize={8} axisLine={false} tickLine={false} /><Tooltip contentStyle={{ borderRadius: '8px', fontSize: '9px' }} /><Area type="monotone" dataKey="Revenue" stroke="#4f46e5" fillOpacity={1} fill="url(#colorRev)" strokeWidth={2}><LabelList dataKey="Revenue" content={PriceRibbon} /></Area></AreaChart></ResponsiveContainer></div></CardContent>
-            </Card>
-            <Card className="shadow-xl border-none ring-1 ring-black/5 overflow-hidden rounded-xl sm:rounded-[2rem]">
-                <CardHeader className="p-3 sm:p-6 border-b flex flex-row items-center justify-between"><CardTitle className="text-sm font-bold flex items-center gap-2"><HistoryIcon className="h-4 w-4" /> Activity Feed</CardTitle><div className="relative"><Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 opacity-20" /><Input placeholder="Filter..." value={ledgerSearch} onChange={e => setLedgerSearch(e.target.value)} className="pl-6 h-7 text-[8px] font-bold w-32 bg-muted/20" /></div></CardHeader>
-                <CardContent className="p-0 overflow-x-auto"><Table><TableHeader className="bg-muted/10"><TableRow className="hover:bg-transparent">{activityTable.getHeaderGroups().length > 0 && activityTable.getHeaderGroups()[0].headers.map(h => (<TableHead key={h.id} className="text-[8px] font-bold py-2 px-3">{flexRender(h.column.columnDef.header, h.getContext())}</TableHead>))}</TableRow></TableHeader><TableBody>{activityTable.getRowModel().rows.map(row => (<TableRow key={row.id} className="h-10 border-b hover:bg-muted/5 transition-colors">{row.getVisibleCells().map(cell => (<TableCell key={cell.id} className="py-1 px-3">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>))}</TableRow>))}</TableBody></Table></CardContent>
+
+      <div className="grid grid-cols-1 lg:grid-cols-10 gap-4 sm:gap-8 items-stretch">
+          {/* Insights Dashboard - 60% */}
+          <div className="lg:col-span-6 flex flex-col h-full">
+            <Card className="shadow-xl border-none ring-1 ring-black/5 bg-card overflow-hidden rounded-xl sm:rounded-[2rem] flex flex-col h-full">
+                <CardHeader className="p-3 sm:p-6 border-b-0 flex flex-row items-center gap-3">
+                    <div className="bg-[#4f46e5] p-2 rounded-lg shadow-lg">
+                        <ActivityIcon className="h-4 w-4 text-white" />
+                    </div>
+                    <CardTitle className="text-sm sm:text-lg font-bold">Insights Dashboard</CardTitle>
+                </CardHeader>
+                <CardContent className="p-0 flex-grow">
+                    <div className="h-[250px] sm:h-[400px] w-full px-2">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={performanceStats} margin={{ top: 20, right: 10, left: -30, bottom: 0 }}>
+                                <defs>
+                                    <linearGradient id="colorRev" x1="0" x1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.2}/>
+                                        <stop offset="95%" stopColor="#4f46e5" stopOpacity={0}/>
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.05} />
+                                <XAxis dataKey="name" fontSize={8} axisLine={false} tickLine={false} />
+                                <YAxis fontSize={8} axisLine={false} tickLine={false} />
+                                <Tooltip contentStyle={{ borderRadius: '8px', fontSize: '9px' }} />
+                                <Area type="monotone" dataKey="Revenue" stroke="#4f46e5" fillOpacity={1} fill="url(#colorRev)" strokeWidth={2}>
+                                    <LabelList dataKey="Revenue" content={PriceRibbon} />
+                                </Area>
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    </div>
+                </CardContent>
             </Card>
           </div>
-          <Card className="shadow-2xl border-none ring-1 ring-black/5 bg-card overflow-hidden rounded-xl sm:rounded-[2rem] flex flex-col h-fit">
-            <CardHeader className="bg-primary/5 border-b p-3 sm:p-5 flex flex-row items-center justify-between"><CardTitle className="text-xs font-bold flex items-center gap-2"><ShoppingCart className="h-4 w-4" /> Quick Sell</CardTitle></CardHeader>
-            <CardContent className="p-3 sm:p-6 space-y-4">
-                <div className="grid grid-cols-3 gap-1.5">{['Receipt', 'Invoice', 'Quotation'].map(type => (<Button key={type} variant={posAction === type ? 'default' : 'outline'} onClick={() => setPosAction(type as DocumentType)} className="h-8 text-[8px] font-bold rounded-lg border-2 px-0">{type === 'Quotation' ? 'Quote' : type}</Button>))}</div>
-                <Popover open={customerSearchOpen} onOpenChange={setCustomerSearchOpen}><PopoverTrigger asChild disabled={!posAction}><Button variant="outline" className="w-full h-10 justify-between text-[9px] font-bold bg-background border-2 rounded-lg"><span className="truncate">{selectedCustomer ? selectedCustomer.name : '1. Link Account'}</span><Search className="h-3 w-3 opacity-20" /></Button></PopoverTrigger><PopoverContent className="w-[280px] p-0" align="start"><Command><CommandInput placeholder="Find client..." /><CommandList><CommandEmpty>No results.</CommandEmpty><CommandGroup>{customers?.slice(0, 20).map(c => (<CommandItem key={c.id} onSelect={() => { setSelectedCustomer({ id: c.id, name: c.name }); setCustomerSearchOpen(false); }} className="p-3 font-bold text-[10px]">{c.name}</CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent></Popover>
-                <Popover open={productSearchOpen} onOpenChange={setProductSearchOpen}><PopoverTrigger asChild disabled={!selectedCustomer}><Button variant="outline" className="w-full h-10 justify-between text-[9px] font-bold bg-background border-2 rounded-lg"><span className="truncate">2. Add Hardware</span><Plus className="h-3 w-3 opacity-20" /></Button></PopoverTrigger><PopoverContent className="w-[280px] p-0" align="start"><Command><CommandInput placeholder="Search inventory..." /><CommandList><CommandEmpty>Out of stock.</CommandEmpty><CommandGroup>{assets?.filter(p => (p.quantity || 0) > 0).map(p => (<CommandItem key={p.id} onSelect={() => handleOpenConfigDialog(p)} className="p-3"><div className="flex justify-between w-full font-bold text-[9px]"><span>{p.model}</span><span className="text-primary">{p.sellingPrice?.toLocaleString()}</span></div></CommandItem>))}</CommandGroup></CommandList></Command></PopoverContent></Popover>
-                <div className="min-h-[100px] border-2 border-dashed rounded-xl p-2 bg-muted/5 flex flex-col gap-2 max-h-[200px] overflow-y-auto">{cart.length > 0 ? cart.map(item => (<div key={item.id} className="flex justify-between items-center p-2 bg-white rounded-lg shadow-sm border border-black/5"><div className="overflow-hidden"><p className="text-[9px] font-bold truncate">{item.name}</p><p className="text-[7px] font-medium opacity-40">{item.quantity} Unit(s)</p></div><button onClick={() => setCart(cart.filter(i => i.id !== item.id))} className="text-muted-foreground"><Trash2 className="h-3 w-3" /></button></div>)) : <div className="flex-grow flex flex-col items-center justify-center opacity-10 py-6"><Target className="h-6 w-6 mb-1" /><p className="text-[7px] font-bold">Basket Empty</p></div>}</div>
-                <div className="pt-3 border-t space-y-3"><div className="flex justify-between items-end"><span className="text-[8px] font-bold opacity-40 uppercase tracking-wide">Net Payable</span><span className="text-xl font-bold tracking-tighter">{formatKes(cartTotal)}</span></div><Button onClick={handleFinishSale} className="w-full h-12 text-[10px] font-bold uppercase tracking-widest shadow-xl rounded-xl" disabled={isProcessingSale || cart.length === 0 || !selectedCustomer || !posAction}>{isProcessingSale ? <Loader2 className="h-4 w-4 animate-spin" /> : `Execute ${posAction || 'Entry'}`}</Button></div>
-            </CardContent>
-          </Card>
+
+          {/* Quick Sell - 40% */}
+          <div className="lg:col-span-4 flex flex-col h-full">
+            <Card className="shadow-2xl border-none ring-1 ring-black/5 bg-card overflow-hidden rounded-xl sm:rounded-[2rem] flex flex-col h-full">
+                <CardHeader className="bg-primary/5 border-b p-3 sm:p-5 flex flex-row items-center justify-between">
+                    <CardTitle className="text-xs font-bold flex items-center gap-2">
+                        <ShoppingCart className="h-4 w-4" /> Quick Sell
+                    </CardTitle>
+                </CardHeader>
+                <CardContent className="p-3 sm:p-6 space-y-4 flex-grow overflow-y-auto no-scrollbar">
+                    <div className="grid grid-cols-3 gap-1.5">
+                        {['Receipt', 'Invoice', 'Quotation'].map(type => (
+                            <Button key={type} variant={posAction === type ? 'default' : 'outline'} onClick={() => setPosAction(type as DocumentType)} className="h-8 text-[8px] font-bold rounded-lg border-2 px-0">
+                                {type === 'Quotation' ? 'Quote' : type}
+                            </Button>
+                        ))}
+                    </div>
+                    <Popover open={customerSearchOpen} onOpenChange={setCustomerSearchOpen}>
+                        <PopoverTrigger asChild disabled={!posAction}>
+                            <Button variant="outline" className="w-full h-10 justify-between text-[9px] font-bold bg-background border-2 rounded-lg">
+                                <span className="truncate">{selectedCustomer ? selectedCustomer.name : '1. Link Account'}</span>
+                                <Search className="h-3 w-3 opacity-20" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[280px] p-0" align="start">
+                            <Command>
+                                <CommandInput placeholder="Find client..." />
+                                <CommandList>
+                                    <CommandEmpty>No results.</CommandEmpty>
+                                    <CommandGroup>
+                                        {customers?.slice(0, 20).map(c => (
+                                            <CommandItem key={c.id} onSelect={() => { setSelectedCustomer({ id: c.id, name: c.name }); setCustomerSearchOpen(false); }} className="p-3 font-bold text-[10px]">
+                                                {c.name}
+                                            </CommandItem>
+                                        ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
+                    <Popover open={productSearchOpen} onOpenChange={setProductSearchOpen}>
+                        <PopoverTrigger asChild disabled={!selectedCustomer}>
+                            <Button variant="outline" className="w-full h-10 justify-between text-[9px] font-bold bg-background border-2 rounded-lg">
+                                <span className="truncate">2. Add Hardware</span>
+                                <Plus className="h-3 w-3 opacity-20" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[280px] p-0" align="start">
+                            <Command>
+                                <CommandInput placeholder="Search inventory..." />
+                                <CommandList>
+                                    <CommandEmpty>Out of stock.</CommandEmpty>
+                                    <CommandGroup>
+                                        {assets?.filter(p => (p.quantity || 0) > 0).map(p => (
+                                            <CommandItem key={p.id} onSelect={() => handleOpenConfigDialog(p)} className="p-3">
+                                                <div className="flex justify-between w-full font-bold text-[9px]">
+                                                    <span>{p.model}</span>
+                                                    <span className="text-primary">{p.sellingPrice?.toLocaleString()}</span>
+                                                </div>
+                                            </CommandItem>
+                                        ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
+                    <div className="min-h-[100px] border-2 border-dashed rounded-xl p-2 bg-muted/5 flex flex-col gap-2 max-h-[150px] overflow-y-auto no-scrollbar">
+                        {cart.length > 0 ? cart.map(item => (
+                            <div key={item.id} className="flex justify-between items-center p-2 bg-white rounded-lg shadow-sm border border-black/5">
+                                <div className="overflow-hidden">
+                                    <p className="text-[9px] font-bold truncate">{item.name}</p>
+                                    <p className="text-[7px] font-medium opacity-40">{item.quantity} Unit(s)</p>
+                                </div>
+                                <button onClick={() => setCart(cart.filter(i => i.id !== item.id))} className="text-muted-foreground">
+                                    <Trash2 className="h-3 w-3" />
+                                </button>
+                            </div>
+                        )) : (
+                            <div className="flex-grow flex flex-col items-center justify-center opacity-10 py-6">
+                                <Target className="h-6 w-6 mb-1" />
+                                <p className="text-[7px] font-bold">Basket Empty</p>
+                            </div>
+                        )}
+                    </div>
+                    <div className="pt-3 border-t space-y-3">
+                        <div className="flex justify-between items-end">
+                            <span className="text-[8px] font-bold opacity-40 uppercase tracking-wide">Net Payable</span>
+                            <span className="text-xl font-bold tracking-tighter">{formatKes(cartTotal)}</span>
+                        </div>
+                        <Button onClick={handleFinishSale} className="w-full h-12 text-[10px] font-bold uppercase tracking-widest shadow-xl rounded-xl" disabled={isProcessingSale || cart.length === 0 || !selectedCustomer || !posAction}>
+                            {isProcessingSale ? <Loader2 className="h-4 w-4 animate-spin" /> : `Execute ${posAction || 'Entry'}`}
+                        </Button>
+                    </div>
+                </CardContent>
+            </Card>
+          </div>
+
+          {/* Activity Feed - Full Width */}
+          <div className="lg:col-span-10">
+            <Card className="shadow-xl border-none ring-1 ring-black/5 overflow-hidden rounded-xl sm:rounded-[2rem]">
+                <CardHeader className="p-3 sm:p-6 border-b flex flex-row items-center justify-between">
+                    <CardTitle className="text-sm font-bold flex items-center gap-2">
+                        <HistoryIcon className="h-4 w-4" /> Activity Feed
+                    </CardTitle>
+                    <div className="relative">
+                        <Search className="absolute left-2 top-1/2 -translate-y-1/2 h-3 w-3 opacity-20" />
+                        <Input placeholder="Filter..." value={ledgerSearch} onChange={e => setLedgerSearch(e.target.value)} className="pl-6 h-7 text-[8px] font-bold w-32 sm:w-48 bg-muted/20" />
+                    </div>
+                </CardHeader>
+                <CardContent className="p-0 overflow-x-auto">
+                    <Table>
+                        <TableHeader className="bg-muted/10">
+                            <TableRow className="hover:bg-transparent">
+                                {activityTable.getHeaderGroups().length > 0 && activityTable.getHeaderGroups()[0].headers.map(h => (
+                                    <TableHead key={h.id} className="text-[8px] font-bold py-2 px-3">{flexRender(h.column.columnDef.header, h.getContext())}</TableHead>
+                                ))}
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {activityTable.getRowModel().rows.map(row => (
+                                <TableRow key={row.id} className="h-10 border-b hover:bg-muted/5 transition-colors">
+                                    {row.getVisibleCells().map(cell => (<TableCell key={cell.id} className="py-1 px-3">{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>))}
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                    <DataTablePagination table={activityTable} />
+                </CardContent>
+            </Card>
+          </div>
       </div>
-      <Dialog open={!!configuringProduct} onOpenChange={(o) => !o && setConfiguringProduct(null)}><DialogContent className="w-[98vw] sm:max-w-md p-4 border-none shadow-2xl rounded-xl"><DialogHeader><DialogTitle className="text-sm font-bold">Item Configuration</DialogTitle></DialogHeader><div className="space-y-4 pt-2"><div className="grid grid-cols-2 gap-3"><div className="space-y-1"><Label className="text-[8px] font-bold uppercase opacity-60">Qty</Label><Input type="number" value={configQty} onChange={e => setConfigQty(e.target.value)} className="h-14 text-lg font-black w-full" /></div><div className="space-y-1"><Label className="text-[8px] font-bold uppercase opacity-60">Rate</Label><Input type="number" value={configPrice} onChange={e => setConfigPrice(e.target.value)} className="h-14 text-lg font-black border-primary w-full" /></div></div><Button className="w-full h-12 font-bold uppercase text-[10px] tracking-widest shadow-xl rounded-xl" onClick={handleAddToCart}>Apply to Basket</Button></div></DialogContent></Dialog>
-      <Dialog open={isPdfPreviewOpen} onOpenChange={setIsPdfPreviewOpen}><DialogContent className="w-[100vw] sm:max-w-5xl h-[100vh] sm:h-[95vh] flex flex-col p-0 border-none shadow-none bg-transparent"><DialogHeader className="p-3 sm:p-6 bg-white border-b no-print flex flex-row items-center justify-between shrink-0"><DialogTitle className="text-sm sm:text-xl font-bold">Document Hub</DialogTitle><Button variant="outline" size="sm" onClick={() => handleDownloadPdf(selectedDocument!, exportType)} className="h-8 font-bold uppercase text-[8px] tracking-widest border-2">{isExporting ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Download className="h-3 w-3 mr-1" />} Save PDF</Button></DialogHeader><div className="flex-grow overflow-auto bg-slate-400/30 flex justify-center p-2"><div id="dashboard-pdf-target" className={cn("shrink-0 relative origin-top scale-[0.4] sm:scale-[0.7] md:scale-100 bg-white shadow-2xl", exportType === 'Thermal' ? "w-[80mm] h-fit" : "")}>{renderPdfPreview()}</div></div></DialogContent></Dialog>
+
+      <Dialog open={!!configuringProduct} onOpenChange={(o) => !o && setConfiguringProduct(null)}>
+        <DialogContent className="w-[98vw] sm:max-w-md p-4 border-none shadow-2xl rounded-xl">
+            <DialogHeader><DialogTitle className="text-sm font-bold">Item Configuration</DialogTitle></DialogHeader>
+            <div className="space-y-4 pt-2">
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                        <Label className="text-[8px] font-bold uppercase opacity-60">Qty</Label>
+                        <Input type="number" value={configQty} onChange={e => setConfigQty(e.target.value)} className="h-14 text-lg font-black w-full" />
+                    </div>
+                    <div className="space-y-1">
+                        <Label className="text-[8px] font-bold uppercase opacity-60">Rate</Label>
+                        <Input type="number" value={configPrice} onChange={e => setConfigPrice(e.target.value)} className="h-14 text-lg font-black border-primary w-full" />
+                    </div>
+                </div>
+                <Button className="w-full h-12 font-bold uppercase text-[10px] tracking-widest shadow-xl rounded-xl" onClick={handleAddToCart}>Apply to Basket</Button>
+            </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isPdfPreviewOpen} onOpenChange={setIsPdfPreviewOpen}>
+        <DialogContent className="w-[100vw] sm:max-w-5xl h-[100vh] sm:h-[95vh] flex flex-col p-0 border-none shadow-none bg-transparent">
+            <DialogHeader className="p-3 sm:p-6 bg-white border-b no-print flex flex-row items-center justify-between shrink-0">
+                <DialogTitle className="text-sm sm:text-xl font-bold">Document Hub</DialogTitle>
+                <Button variant="outline" size="sm" onClick={() => handleDownloadPdf(selectedDocument!, exportType)} className="h-8 font-bold uppercase text-[8px] tracking-widest border-2">
+                    {isExporting ? <Loader2 className="h-3 w-3 animate-spin mr-1" /> : <Download className="h-3 w-3 mr-1" />} Save PDF
+                </Button>
+            </DialogHeader>
+            <div className="flex-grow overflow-auto bg-slate-400/30 flex justify-center p-2">
+                <div id="dashboard-pdf-target" className={cn("shrink-0 relative origin-top scale-[0.4] sm:scale-[0.7] md:scale-100 bg-white shadow-2xl", exportType === 'Thermal' ? "w-[80mm] h-fit" : "")}>
+                    {renderPdfPreview()}
+                </div>
+            </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
