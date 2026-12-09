@@ -8,74 +8,70 @@ body {
 
 @layer base {
   :root {
-    /* Charcoal Black & Mustard Branding */
-    --primary: 0 0% 10%; /* Charcoal Black */
+    /* Fintech Indigo & Sleek Silver Branding */
+    --primary: 226 70% 12%; /* Deep Fintech Navy */
     --primary-foreground: 0 0% 100%;
 
-    /* Mustard Yellow - Highlights */
-    --secondary: 45 93% 47%; /* Mustard Yellow */
-    --secondary-foreground: 0 0% 10%;
+    /* Electric Indigo - Highlights */
+    --secondary: 234 89% 64%; 
+    --secondary-foreground: 0 0% 100%;
 
-    /* Light Green - Sign Up / Conversions */
-    --accent: 142 71% 45%; /* Light Green */
+    /* Mint Green - Success/Fintech */
+    --accent: 142 71% 45%;
     --accent-foreground: 0 0% 100%;
 
-    /* White - Background */
-    --background: 0 0% 100%;
-    --foreground: 0 0% 10%;
+    /* Clean Fintech Grey Background */
+    --background: 210 40% 98%;
+    --foreground: 226 70% 12%;
 
-    --muted: 0 0% 96%;
-    --muted-foreground: 0 0% 45%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 10%;
+    --popover-foreground: 226 70% 12%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 10%;
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --ring: 45 93% 47%;
-    --radius: 0.75rem;
+    --card-foreground: 226 70% 12%;
+    --border: 214 32% 91%;
+    --input: 214 32% 91%;
+    --ring: 234 89% 64%;
+    --radius: 1rem;
 
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 240 5.9% 10%;
-    --sidebar-primary: 0 84.2% 60.2%; /* Red for indicators */
+    --sidebar-foreground: 226 70% 12%;
+    --sidebar-primary: 234 89% 64%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 240 5.9% 90%;
-    --sidebar-ring: 240 5.9% 10%;
+    --sidebar-accent: 210 40% 96%;
+    --sidebar-accent-foreground: 226 70% 12%;
+    --sidebar-border: 214 32% 91%;
+    --sidebar-ring: 226 70% 12%;
   }
 
   .dark {
-    --background: 0 0% 10%;
-    --foreground: 0 0% 98%;
-    --muted: 0 0% 15%;
-    --muted-foreground: 0 0% 65%;
-    --popover: 0 0% 10%;
-    --popover-foreground: 0 0% 98%;
-    --card: 0 0% 10%;
-    --card-foreground: 0 0% 98%;
-    --border: 0 0% 20%;
-    --input: 0 0% 20%;
-    --primary: 45 93% 47%;
-    --primary-foreground: 0 0% 10%;
-    --secondary: 0 0% 20%;
-    --secondary-foreground: 0 0% 98%;
+    --background: 226 70% 6%;
+    --foreground: 210 40% 98%;
+    --muted: 226 70% 12%;
+    --muted-foreground: 215 20% 65%;
+    --popover: 226 70% 8%;
+    --popover-foreground: 210 40% 98%;
+    --card: 226 70% 8%;
+    --card-foreground: 210 40% 98%;
+    --border: 226 70% 15%;
+    --input: 226 70% 15%;
+    --primary: 234 89% 64%;
+    --primary-foreground: 226 70% 6%;
+    --secondary: 226 70% 12%;
+    --secondary-foreground: 210 40% 98%;
     --accent: 142 71% 45%;
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --ring: 45 93% 47%;
+    --ring: 234 89% 64%;
 
-    --sidebar-background: 0 0% 15%;
-    --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 0 84.2% 60.2%;
+    --sidebar-background: 226 70% 10%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 234 89% 64%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 0 0% 20%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 0 0% 20%;
-    --sidebar-ring: 0 0% 98%;
+    --sidebar-accent: 226 70% 15%;
+    --sidebar-accent-foreground: 210 40% 98%;
+    --sidebar-border: 226 70% 15%;
+    --sidebar-ring: 210 40% 98%;
   }
 }
 
@@ -92,17 +88,12 @@ body {
 }
 
 @layer utilities {
-  .text-shadow {
-    text-shadow: 0 2px 4px rgba(0,0,0,0.2);
-  }
-  .text-shadow-md {
-    text-shadow: 0 4px 8px rgba(0,0,0,0.3);
-  }
-  .text-shadow-lg {
-    text-shadow: 0 8px 16px rgba(0,0,0,0.4);
-  }
-  .text-shadow-white {
-    text-shadow: 0 2px 4px rgba(255,255,255,0.5);
+  .bg-mesh {
+    background-image: 
+      radial-gradient(at 0% 0%, hsla(234, 89%, 64%, 0.05) 0px, transparent 50%),
+      radial-gradient(at 100% 0%, hsla(142, 71%, 45%, 0.03) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, hsla(234, 89%, 64%, 0.05) 0px, transparent 50%),
+      radial-gradient(at 0% 100%, hsla(142, 71%, 45%, 0.03) 0px, transparent 50%);
   }
 }
 
@@ -117,14 +108,6 @@ body {
   .no-print {
     display: none !important;
   }
-  .print-container {
-    margin: 0 !important;
-    padding: 0 !important;
-    border: none !important;
-    box-shadow: none !important;
-    width: 210mm !important;
-    height: 297mm !important;
-  }
 }
 
 ::-webkit-scrollbar {
@@ -136,14 +119,4 @@ body {
 }
 ::-webkit-scrollbar-thumb {
   @apply bg-muted rounded-full hover:bg-muted-foreground/30 transition-colors;
-}
-
-.a4-document {
-    width: 210mm;
-    min-height: 297mm;
-    background: white;
-    box-shadow: 0 0 20px rgba(0,0,0,0.1);
-    margin: auto;
-    overflow: hidden;
-    flex-shrink: 0;
 }

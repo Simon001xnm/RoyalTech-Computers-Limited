@@ -4,16 +4,15 @@ import React, { useState, useEffect } from 'react';
 import { MarketingNavbar } from './marketing-navbar';
 import { MarketingFooter } from './marketing-footer';
 import { cn } from '@/lib/utils';
-import placeholderImages from '@/app/lib/placeholder-images.json';
+import { motion } from 'framer-motion';
 
 interface MarketingWrapperProps {
   children: React.ReactNode;
 }
 
 /**
- * @fileOverview Premium Marketing Wrapper with High-Vibrancy Persistent Background
- * Implements a fixed background layer with content floating above it.
- * Removed all grayscale filters to ensure a rich, full-color experience.
+ * @fileOverview Fintech Optimized Marketing Wrapper
+ * Removed image backgrounds in favor of block colors and mesh gradients.
  */
 export function MarketingWrapper({ children }: MarketingWrapperProps) {
   const [isDark, setIsDark] = useState(false);
@@ -37,29 +36,23 @@ export function MarketingWrapper({ children }: MarketingWrapperProps) {
 
   return (
     <div className={cn(
-        "min-h-screen relative transition-colors duration-700 selection:bg-[#eab308] selection:text-black",
-        isDark ? "bg-[#0a0a0a] text-white dark" : "bg-white text-black"
+        "min-h-screen relative transition-colors duration-700 selection:bg-secondary selection:text-white",
+        isDark ? "bg-[#05070a] text-white dark" : "bg-[#f8fafc] text-black"
     )}>
-      {/* PERSISTENT FULL-COLOR BACKGROUND LAYER */}
-      <div className="fixed inset-0 z-0">
-          <img 
-            src={placeholderImages.branding.login_bg.url} 
-            alt="Premium Business Infrastructure in Kenya" 
-            className="w-full h-full object-cover opacity-80 transition-opacity duration-1000"
-          />
-          <div className={cn(
-            "absolute inset-0 transition-colors duration-1000",
-            isDark 
-              ? "bg-gradient-to-br from-black via-black/20 to-transparent" 
-              : "bg-gradient-to-br from-white via-white/20 to-transparent"
-          )} />
-      </div>
+      {/* PERSISTENT FINTECH GRADIENT LAYER */}
+      <div className="fixed inset-0 z-0 bg-mesh pointer-events-none" />
 
       {/* FLOATING CONTENT LAYER */}
       <div className="relative z-10 flex flex-col min-h-screen">
         <MarketingNavbar isDark={isDark} onToggleTheme={toggleTheme} />
         <main className="flex-grow pt-24 pb-20">
-          {children}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 1 }}
+          >
+            {children}
+          </motion.div>
         </main>
         <MarketingFooter isDark={isDark} />
       </div>
