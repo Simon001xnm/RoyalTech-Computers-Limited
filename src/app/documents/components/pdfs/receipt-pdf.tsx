@@ -235,6 +235,12 @@ export function ReceiptPdf({ document: docSnapshot }: { document: AppDocument })
                             <p className="font-black uppercase text-[11px] leading-relaxed text-black max-w-[380px]">
                                 Paid in words: <span className="font-bold underline underline-offset-4">{numberToWords(amountPaidToday)}</span>
                             </p>
+                            {/* Staff Accountability Signature */}
+                            <div className="pt-2">
+                                <p className="text-[9px] font-black uppercase text-primary tracking-tight">
+                                  Served by: {docSnapshot.createdBy?.name || 'System Operator'}
+                                </p>
+                            </div>
                         </div>
                         <div className="w-[350px] space-y-0">
                             <div className="flex justify-between items-center p-3 bg-slate-50/50 border-b border-white">

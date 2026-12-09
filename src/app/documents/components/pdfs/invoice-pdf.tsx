@@ -247,6 +247,12 @@ export function InvoicePdf({ document: docSnapshot }: { document: AppDocument })
                             <div className="text-[10px] font-medium text-black italic max-w-[320px] uppercase">
                                 * All items remain property of {bizName} until the total balance is cleared.
                             </div>
+                            {/* Staff Accountability Signature */}
+                            <div className="pt-2">
+                                <p className="text-[9px] font-black uppercase text-primary tracking-tight">
+                                  Served by: {docSnapshot.createdBy?.name || 'System Operator'}
+                                </p>
+                            </div>
                         </div>
                         
                         <div className="w-[350px] space-y-0">

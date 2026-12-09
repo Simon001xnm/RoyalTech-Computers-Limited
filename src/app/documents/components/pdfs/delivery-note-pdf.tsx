@@ -89,12 +89,20 @@ export function DeliveryNotePdf({ document: docSnapshot }: { document: AppDocume
         </table>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-10">
-            {details && (
-                <div className="p-5 border rounded-2xl bg-gray-50 h-fit">
-                    <h4 className="font-bold text-[10px] uppercase opacity-60 mb-2 text-black">Shipping Instructions</h4>
-                    <p className="text-[11px] leading-relaxed text-black">{details}</p>
+            <div className="space-y-4">
+                {details && (
+                    <div className="p-5 border rounded-2xl bg-gray-50 h-fit">
+                        <h4 className="font-bold text-[10px] uppercase opacity-60 mb-2 text-black">Shipping Instructions</h4>
+                        <p className="text-[11px] leading-relaxed text-black">{details}</p>
+                    </div>
+                )}
+                {/* Staff Accountability Signature */}
+                <div className="px-5">
+                    <p className="text-[9px] font-black uppercase text-blue-800 tracking-tight">
+                      Served by: {docSnapshot.createdBy?.name || 'System Operator'}
+                    </p>
                 </div>
-            )}
+            </div>
             <div className="p-5 border rounded-2xl bg-blue-50/30 h-fit">
                 <h4 className="font-black text-[10px] uppercase text-blue-900/60 mb-2">Delivery Agreement</h4>
                 <p className="text-[11px] font-bold text-black leading-relaxed italic text-center">

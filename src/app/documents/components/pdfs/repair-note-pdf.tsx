@@ -88,6 +88,12 @@ export function RepairNotePdf({ document: docSnapshot }: { document: AppDocument
                 <p>2. WARRANTY: 30 days warranty on parts replaced by us.</p>
                 <p>3. UNCLAIMED: Items not picked after 90 days will be disposed to recover costs.</p>
             </div>
+            {/* Staff Accountability Signature */}
+            <div className="pt-4 mt-4 border-t border-black/5">
+                <p className="text-[9px] font-black uppercase text-primary tracking-tight">
+                  Case Registered by: {docSnapshot.createdBy?.name || 'System Operator'}
+                </p>
+            </div>
         </div>
 
         <div className="mt-16 grid grid-cols-2 gap-12">

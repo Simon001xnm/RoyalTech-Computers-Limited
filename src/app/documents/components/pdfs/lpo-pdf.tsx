@@ -83,9 +83,13 @@ export function LpoPdf({ document: docSnapshot }: { document: AppDocument }) {
         </table>
 
         <div className="flex justify-between items-start mt-4">
-            <div className="max-w-[300px]">
+            <div className="max-w-[300px] space-y-4">
                 <p className="text-[9px] font-bold text-black uppercase">
                     Amount (in words) : {numberToWords(total)}
+                </p>
+                {/* Staff Accountability Signature */}
+                <p className="text-[9px] font-black uppercase text-primary tracking-tight">
+                  Served by: {docSnapshot.createdBy?.name || 'System Operator'}
                 </p>
             </div>
             <div className="w-[240px] space-y-2">
