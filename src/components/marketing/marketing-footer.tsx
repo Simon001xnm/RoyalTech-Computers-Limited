@@ -5,52 +5,8 @@ import { Building2, Mail, Linkedin, Github, Twitter } from 'lucide-react';
 import Link from 'next/link';
 
 export function MarketingFooter() {
-  const slices = ['left', 'center', 'right'];
-  
   return (
     <footer className="bg-white border-t border-gray-100 overflow-hidden">
-      {/* VISUAL MARQUEE SECTION */}
-      <div className="pt-20 space-y-20">
-        <div className="relative flex overflow-x-hidden">
-            <div className="py-12 animate-marquee whitespace-nowrap flex gap-6">
-                {[...Array(2)].map((_, i) => (
-                    <React.Fragment key={i}>
-                        {slices.map((slice) => (
-                            <div key={slice} className="w-[300px] h-[200px] sm:w-[450px] sm:h-[300px] rounded-[2rem] overflow-hidden border border-black/5 shadow-2xl shrink-0 group">
-                                <img 
-                                    src="/f684c920f1ca4c4e6415870ace1cd5f5.jpg" 
-                                    alt="Silo slice" 
-                                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                                    style={{ objectPosition: slice }}
-                                />
-                            </div>
-                        ))}
-                    </React.Fragment>
-                ))}
-            </div>
-        </div>
-
-        {/* LOOPING VIDEO SECTION */}
-        <div className="max-w-7xl mx-auto px-6">
-            <div className="aspect-[21/9] w-full bg-black rounded-[3rem] overflow-hidden shadow-[0_50px_100px_rgba(0,0,0,0.4)] relative border-4 border-white/10 ring-1 ring-black/5">
-                <video 
-                    autoPlay 
-                    loop 
-                    muted 
-                    playsInline 
-                    className="w-full h-full object-cover opacity-90"
-                >
-                    <source src="/From Klickpin.com- 1052786850392130001-pin-id-1052786850392130001.mp4" type="video/mp4" />
-                </video>
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
-                <div className="absolute bottom-8 left-8 sm:bottom-12 sm:left-12 space-y-2">
-                    <p className="text-[10px] font-black uppercase tracking-[0.4em] text-white/40">Visual Identity</p>
-                    <h4 className="text-xl sm:text-3xl font-black text-white uppercase tracking-tighter">Connected Ecosystem</h4>
-                </div>
-            </div>
-        </div>
-      </div>
-
       <div className="max-w-7xl mx-auto px-6 py-24 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-12 lg:gap-8">
         <div className="col-span-1 lg:col-span-2 space-y-6">
           <div className="flex items-center gap-2">
@@ -108,6 +64,19 @@ export function MarketingFooter() {
         </div>
 
         <div className="flex items-center gap-6 order-1 md:order-2">
+            {/* Small 1cm x 1cm (approx 38px) rotated video */}
+            <div className="w-[38px] h-[38px] rounded-lg overflow-hidden rotate-180 border border-black/5 shadow-sm">
+                <video 
+                    autoPlay 
+                    loop 
+                    muted 
+                    playsInline 
+                    className="w-full h-full object-cover"
+                >
+                    <source src="/From Klickpin.com- 1052786850392130001-pin-id-1052786850392130001.mp4" type="video/mp4" />
+                </video>
+            </div>
+            
             <Link href="mailto:hello@businesshub.co.ke" className="text-gray-400 hover:text-primary transition-colors">
                 <Mail className="h-5 w-5" />
             </Link>
