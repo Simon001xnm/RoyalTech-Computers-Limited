@@ -14,6 +14,9 @@ export function MarketingNavbar() {
 
   const navLinks = [
     { name: 'Solutions', href: '/solutions' },
+    { name: 'Work', href: '/#work' },
+    { name: 'Services', href: '/solutions/services' },
+    { name: 'Process', href: '/#process' },
     { name: 'Resources', href: '/resources/docs' },
     { name: 'Support', href: '/support/contact' },
     { name: 'About', href: '/company/about' },
@@ -30,15 +33,15 @@ export function MarketingNavbar() {
                 <div className="w-8 h-8 sm:w-10 sm:h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg transition-transform group-hover:scale-105">
                     <Building2 className="h-5 w-5 sm:h-6 sm:w-6 text-white" />
                 </div>
-                <span className="font-black text-base sm:text-xl tracking-tighter text-foreground uppercase">Business Hub</span>
+                <span className="font-black text-sm sm:text-xl tracking-tighter text-foreground uppercase hidden xs:inline">Business Hub</span>
             </Link>
             
-            <div className="hidden lg:flex items-center gap-8">
+            <div className="hidden lg:flex items-center gap-6 xl:gap-8">
                 {navLinks.map((link) => (
                     <Link 
                         key={link.name} 
                         href={link.href} 
-                        className="text-[11px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors"
+                        className="text-[10px] xl:text-[11px] font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors whitespace-nowrap"
                     >
                         {link.name}
                     </Link>
