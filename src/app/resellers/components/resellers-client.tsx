@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useMemo } from "react";
@@ -358,7 +359,14 @@ export function ResellersClient() {
       )}
       <Sheet open={!!selectedReseller} onOpenChange={(o) => !o && setSelectedReseller(null)}>
         <SheetContent className="w-full sm:max-w-4xl lg:max-w-5xl flex flex-col p-0 border-none shadow-2xl">
-            {selectedReseller && <ResellerDashboardSheet reseller={selectedReseller} allIssuances={allIssuances || []} allAvailableItems={allAvailableItems} />}
+            {!selectedReseller ? (
+                <SheetHeader className="p-8 border-b">
+                    <SheetTitle className="text-2xl font-black uppercase tracking-tighter">Initializing Partner Dashboard...</SheetTitle>
+                    <SheetDescription className="font-bold text-[10px] uppercase tracking-widest mt-1">Retrieving system data</SheetDescription>
+                </SheetHeader>
+            ) : (
+                <ResellerDashboardSheet reseller={selectedReseller} allIssuances={allIssuances || []} allAvailableItems={allAvailableItems} />
+            )}
         </SheetContent>
       </Sheet>
       <Dialog open={isFormOpen} onOpenChange={(o) => { if (!o) { setIsFormOpen(false); setEditingReseller(null); }}}>

@@ -417,6 +417,12 @@ export function ReceivablesClient() {
 
       <Sheet open={!!selectedCustomerId} onOpenChange={(open) => !open && setSelectedCustomerId(null)}>
         <SheetContent className="w-full sm:max-w-3xl flex flex-col p-0 border-none shadow-2xl">
+            {!selectedAccount && (
+                <SheetHeader className="p-6 sm:p-8">
+                    <SheetTitle className="text-xl sm:text-2xl font-black uppercase tracking-tighter">Loading Client Account...</SheetTitle>
+                    <SheetDescription className="font-bold text-[9px] sm:text-[10px] uppercase tracking-widest text-primary mt-1">Retrieving system ledger</SheetDescription>
+                </SheetHeader>
+            )}
             {selectedAccount && (
                 <div className="flex flex-col h-full overflow-hidden bg-background">
                     <SheetHeader className="p-6 sm:p-8 border-b bg-muted/10">
