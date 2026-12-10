@@ -7,6 +7,7 @@ import type { Tenant, SubscriptionPlan, SaaSContextState, SubscriptionTier } fro
 import { useToast } from '@/hooks/use-toast';
 import type { User as AppUser, Company } from '@/types';
 import { PRICING } from '@/lib/constants';
+import { addDays, parseISO } from 'date-fns';
 
 const DEFAULT_PLANS: Record<SubscriptionTier, SubscriptionPlan> = {
   free: { id: 'plan_trial', name: 'Trial Workspace', tier: 'free', maxAssets: 50, maxSalesPerMonth: 100, enableBranding: false, enableTracking: false, priceMonthly: 0, currency: 'KES' },
@@ -17,10 +18,6 @@ const DEFAULT_PLANS: Record<SubscriptionTier, SubscriptionPlan> = {
 
 const SaaSContext = createContext<SaaSContextState | undefined>(undefined);
 
-/**
- * @fileOverview SaaS Logic Provider
- * Updated to support Setup + Annual pricing model.
- */
 export function SaaSProvider({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
   const firestore = useFirestore();
@@ -77,8 +74,6 @@ export function SaaSProvider({ children }: { children: React.ReactNode }) {
     }
   }, [userProfile?.tenantId]);
 
-  const usageStats = useMemo(() => ({ assets: 0, salesThisMonth: 0 }), []);
-
   const tenantData = useMemo<Tenant | null>(() => {
     if (!activeCompany) return null;
     return {
@@ -91,6 +86,15 @@ export function SaaSProvider({ children }: { children: React.ReactNode }) {
         features: ['all']
     };
   }, [activeCompany]);
+
+  const trialStatus = useMemo(() => {
+    if (!activeCompany?.createdAt) return { active: false, remaining: 0 };
+    const expiry = addDays(parseISO(activeCompany.createdAt), 7);
+    const now = new Date();
+    const active = now < expiry;
+    const diff = Math.ceil((expiry.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+    return { active, remaining: active ? diff : 0 };
+  }, [activeCompany?.createdAt]);
 
   const activePlan = useMemo(() => {
       if (!tenantData) return null;
@@ -111,12 +115,14 @@ export function SaaSProvider({ children }: { children: React.ReactNode }) {
   const contextValue = useMemo(() => ({
     tenant: tenantData,
     plan: activePlan,
-    usage: usageStats,
+    usage: { assets: 0, salesThisMonth: 0 },
     isLoading: isUserLoading || isProfileLoading || (!!effectiveTenantId && isCompanyLoading) || isWorkspacesLoading,
     isLegacyUser: activePlan?.tier === 'legacy_pro' || userProfile?.role === 'super_admin',
+    isTrialActive: trialStatus.active,
+    trialDaysRemaining: trialStatus.remaining,
     availableWorkspaces,
     switchTenant
-  }), [tenantData, activePlan, usageStats, isUserLoading, isProfileLoading, isCompanyLoading, isWorkspacesLoading, userProfile?.role, effectiveTenantId, availableWorkspaces]);
+  }), [tenantData, activePlan, isUserLoading, isProfileLoading, isCompanyLoading, isWorkspacesLoading, userProfile?.role, effectiveTenantId, availableWorkspaces, trialStatus]);
 
   return (
     <SaaSContext.Provider value={contextValue}>

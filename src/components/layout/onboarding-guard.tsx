@@ -22,12 +22,8 @@ import { useSaaS } from '@/components/saas/saas-provider';
 const PUBLIC_PATHS = ['/login', '/signup'];
 const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/legal'];
 
-/**
- * @fileOverview SaaS Protection Guard
- */
 export function OnboardingGuard({ children }: { children: React.ReactNode }) {
   const { user, isUserLoading } = useUser();
-  const { tenant } = useSaaS();
   const firestore = useFirestore();
   const { toast } = useToast();
   const pathname = usePathname();
@@ -146,7 +142,7 @@ export function OnboardingGuard({ children }: { children: React.ReactNode }) {
                     <div className="bg-white/10 p-3 rounded-2xl w-fit mb-6">
                         <Building2 className="h-8 w-8" />
                     </div>
-                    <h2 className="text-3xl font-black tracking-tighter uppercase leading-none mb-4">Start your shop</h2>
+                    <h2 className="text-3xl font-black uppercase tracking-tighter leading-none mb-4">Start your shop</h2>
                     <p className="text-primary-foreground/70 text-sm font-medium leading-relaxed">
                         Enter your shop details to begin the installation protocol.
                     </p>

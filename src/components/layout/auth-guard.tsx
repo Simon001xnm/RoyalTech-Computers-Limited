@@ -21,14 +21,11 @@ import { cn } from '@/lib/utils';
 import { useSaaS } from '@/components/saas/saas-provider';
 import { Badge } from '../ui/badge';
 import { SubscriptionPaymentModal } from '@/components/saas/subscription-payment-modal';
-import { startOfMonth, isBefore, parseISO, format } from 'date-fns';
+import { startOfMonth, isBefore, parseISO, format, addDays } from 'date-fns';
 
 const AUTH_PATHS = ['/login', '/signup'];
 const PUBLIC_PREFIXES = ['/solutions', '/resources', '/support', '/company', '/legal'];
 
-/**
- * SystemClock: Real-time date and time display for the navbar.
- */
 function SystemClock() {
     const [time, setTime] = useState(new Date());
     const [mounted, setMounted] = useState(false);
@@ -98,9 +95,6 @@ function ScannerStatus() {
     );
 }
 
-/**
- * useSystemIntelligence: Background hook to check for Low Stock and Aging Debt.
- */
 function useSystemIntelligence(tenantId?: string | null) {
   const firestore = useFirestore();
   const { user } = useUser();
@@ -205,6 +199,34 @@ function BrandedLoader() {
     );
 }
 
+function PendingApprovalView({ companyName, onLogout }: { companyName: string, onLogout: () => void }) {
+    return (
+        <div className="fixed inset-0 flex items-center justify-center bg-[#f8f9fa] z-[9999] p-6">
+            <div className="max-w-md w-full text-center space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
+                <div className="bg-white p-10 rounded-[3rem] shadow-2xl border-none ring-1 ring-black/5 space-y-6">
+                    <div className="bg-primary/10 p-5 rounded-[2rem] w-fit mx-auto relative group">
+                        <Loader2 className="h-12 w-12 text-primary animate-spin" />
+                        <Shield className="h-6 w-6 text-primary absolute inset-0 m-auto" />
+                    </div>
+                    <div className="space-y-2">
+                        <h1 className="text-2xl font-black uppercase tracking-tighter">Identity Pending Verification</h1>
+                        <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">Workspace: {companyName}</p>
+                    </div>
+                    <div className="p-5 bg-muted/30 rounded-2xl border-2 border-dashed text-sm font-medium leading-relaxed italic text-muted-foreground">
+                        "Installation successful. Our engineers are currently verifying your business identity and security protocols. This node will be active shortly."
+                    </div>
+                    <div className="pt-4 flex flex-col gap-3">
+                        <Button variant="outline" onClick={onLogout} className="h-12 rounded-xl font-bold uppercase text-[10px] tracking-widest border-2">
+                            <LogOut className="h-4 w-4 mr-2" /> Exit Installation
+                        </Button>
+                    </div>
+                </div>
+                <p className="text-[9px] font-black uppercase text-muted-foreground tracking-[0.3em] opacity-40">Business Hub Cloud Infrastructure</p>
+            </div>
+        </div>
+    );
+}
+
 function AuthenticatedLayout({ children, userProfile, company }: { children: React.ReactNode, userProfile: AppUser | null, company: Company | null | undefined }) {
     const { user } = useUser();
     const auth = useAuth();
@@ -212,7 +234,22 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
     const [showLock, setShowLock] = useState(false);
 
     const isSuperAdmin = userProfile?.role === 'super_admin';
-    const isUnpaid = !isSuperAdmin && company?.isPaid !== true;
+    
+    const isPending = !isSuperAdmin && company?.status === 'pending';
+    const isPaid = isSuperAdmin || company?.isPaid === true;
+    
+    // 7 DAY TRIAL LOGIC
+    const trialExpiry = useMemo(() => {
+        if (!company?.createdAt) return null;
+        return addDays(parseISO(company.createdAt), 7);
+    }, [company?.createdAt]);
+    
+    const isWithinTrial = useMemo(() => {
+        if (!trialExpiry) return false;
+        return new Date() < trialExpiry;
+    }, [trialExpiry]);
+
+    const isUnpaidAndExpired = !isPaid && !isWithinTrial;
 
     useSystemIntelligence(userProfile?.tenantId);
 
@@ -224,13 +261,17 @@ function AuthenticatedLayout({ children, userProfile, company }: { children: Rea
     }, [auth, user?.email]);
 
     const handleGlobalInteraction = (e: React.MouseEvent) => {
-        if (!isUnpaid) return;
+        if (!isUnpaidAndExpired) return;
         const target = e.target as HTMLElement;
         if (target.closest('[data-logout-btn]') || target.closest('[data-profile-trigger]')) return;
         e.preventDefault();
         e.stopPropagation();
         setShowLock(true);
     };
+
+    if (isPending) {
+        return <PendingApprovalView companyName={company?.name || 'My Shop'} onLogout={handleLogout} />;
+    }
 
   return (
     <div 
